@@ -82,14 +82,14 @@ test('клиентский код не обращается к localhost/127.0.0
   assert.ok(!/сколько это стоило/i.test(js), 'в мета-описании по умолчанию нет цены провала');
 });
 
-test('версии кэша синхронны (v1.3.7) и нигде нет лимитов символов', async () => {
+test('версии кэша синхронны (v1.3.8) и нигде нет лимитов символов', async () => {
   const index = await readFile(path.join(ROOT, 'index.html'), 'utf8');
   const rules = await readFile(path.join(ROOT, 'rules.html'), 'utf8');
   const js = await readFile(path.join(ROOT, 'script.js'), 'utf8');
   const sql = await readFile(path.join(ROOT, 'supabase/migrations/20261205_ux_upgrade.sql'), 'utf8');
-  assert.match(index, /style\.css\?v=1\.3\.7/);
-  assert.match(index, /script\.js\?v=1\.3\.7/);
-  assert.match(rules, /style\.css\?v=1\.3\.7/);
+  assert.match(index, /style\.css\?v=1\.3\.8/);
+  assert.match(index, /script\.js\?v=1\.3\.8/);
+  assert.match(rules, /style\.css\?v=1\.3\.8/);
   for (const [name, src] of [['index.html', index], ['rules.html', rules], ['script.js', js]]) {
     assert.ok(!/\b(?:maxlength|minlength)\s*=|\bmaxLength\b|\bminLength\b/i.test(src), `в ${name} нет лимитов длины полей`);
   }
@@ -98,8 +98,9 @@ test('версии кэша синхронны (v1.3.7) и нигде нет л�
   assert.ok(!/id="(?:saved-count|sidebar-saved-count|bottom-saved-count)"/.test(index), 'у избранного нет цифровых счётчиков');
   const profileSection = index.match(/<div id="section-profile"[\s\S]*?<div id="section-friends"/)[0];
   assert.ok(!/Добавить друга|Входящие заявки/.test(profileSection), 'в «Моём профиле» нет блоков «Добавить друга» и «Входящие заявки»');
+  assert.ok(!index.includes('friends-requests-panel') && !index.includes('focus-add-friend') && !index.includes('open-own-profile'), 'старая панель заявок и кнопки шапки удалены');
   assert.ok(!index.includes('data-friends-feed') && !js.includes('data-friends-feed'), 'переключатель «Фото / Истории» удалён');
-  for (const id of ['bottom-nav', 'mobile-fab', 'bottom-nav-avatar', 'modal-back-btn', 'fail-page-share', 'section-friends', 'sidebar-friends-badge', 'friends-feed', 'friends-login-input', 'lightbox-open-story']) {
+  for (const id of ['bottom-nav', 'mobile-fab', 'bottom-nav-avatar', 'modal-back-btn', 'fail-page-share', 'section-friends', 'sidebar-friends-badge', 'friends-feed', 'friends-login-input', 'lightbox-open-story', 'friends-requests-btn', 'friend-requests-overlay', 'friends-incoming-list']) {
     assert.ok(index.includes(`id="${id}"`), `в index.html есть #${id}`);
   }
   const profileIdx = index.indexOf('data-section="profile"');

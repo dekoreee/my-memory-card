@@ -651,7 +651,9 @@ test('друзья: заявка по ссылке на профиль и при
   await waitFor(() => window.Krashtest.getState().currentUser?.login === 'alice_dev');
 
   document.querySelector('.sidebar-link[data-section="friends"]').click();
-  await waitFor(() => Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
+  await tick();
+  document.getElementById('friends-requests-btn').click();
+  await waitFor(() => !document.getElementById('friend-requests-overlay').hidden && Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
   document.querySelector('#friends-incoming-list [data-action="accept-friend"]').click();
   await waitFor(() => document.getElementById('friends-count').textContent === '1');
   document.querySelector('.sidebar-link[data-section="profile"]').click();
@@ -876,8 +878,12 @@ test('аватары: эмодзи, кроп фото 256×256, сохранен
   await waitFor(() => window.Krashtest.getState().currentUser?.login === 'ava_user');
   await waitFor(() => document.querySelector('#nav-avatar .avatar-emoji')?.textContent === '🐙');
   document.querySelector('.sidebar-link[data-section="friends"]').click();
-  await waitFor(() => Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
+  await tick();
+  document.getElementById('friends-requests-btn').click();
+  await waitFor(() => !document.getElementById('friend-requests-overlay').hidden && Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
   assert.equal(document.querySelector('#friends-incoming-list .mini-avatar').textContent.trim(), 'VU', 'инициалы у друга без аватара');
+  document.getElementById('friend-requests-close').click();
+  await tick();
 
   document.getElementById('nav-profile-btn').click();
   await waitFor(() => !document.getElementById('profile-body').hidden);
@@ -1172,6 +1178,15 @@ test('вкладка «Друзья» под профилем: заявки, б�
   assert.equal(document.getElementById('mobile-fab').hidden, true, 'на странице друзей нет FAB');
   assert.equal(document.getElementById('nav-add-btn').hidden, true, 'в шапке нет «Добавить провал»');
   assert.equal(document.getElementById('friends-count').textContent, '0');
+  assert.equal(document.querySelector('[data-action="focus-add-friend"], [data-action="open-own-profile"]'), null, 'старых кнопок в шапке нет');
+
+  // Пустое окно «Входящие заявки» открывается и закрывается по Esc
+  document.getElementById('friends-requests-btn').click();
+  await waitFor(() => !document.getElementById('friend-requests-overlay').hidden);
+  assert.match(document.getElementById('friends-incoming-list').textContent, /Новых заявок нет/);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.equal(document.getElementById('friend-requests-overlay').hidden, true);
 
   fill(document, 'friends-login-input', 'photo_author');
   document.getElementById('friends-send-btn').click();
@@ -1186,12 +1201,20 @@ test('вкладка «Друзья» под профилем: заявки, б�
   document.getElementById('auth-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await waitFor(() => window.Krashtest.getState().currentUser?.login === 'photo_author');
   document.querySelector('.sidebar-link[data-section="friends"]').click();
-  await waitFor(() => !document.getElementById('friends-requests-panel').hidden);
+  await tick();
   assert.equal(document.getElementById('sidebar-friends-badge').hidden, false);
   assert.equal(document.getElementById('sidebar-friends-badge').textContent, '1');
+  assert.equal(document.getElementById('friends-requests-btn-count').textContent, '1');
+  document.getElementById('friends-requests-btn').click();
+  await waitFor(() => !document.getElementById('friend-requests-overlay').hidden && Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
   document.querySelector('#friends-incoming-list [data-action="accept-friend"]').click();
   await waitFor(() => document.getElementById('friends-count').textContent === '1');
-  assert.equal(document.getElementById('sidebar-friends-badge').hidden, true, 'бейдж погас после принятия');
+  assert.equal(document.getElementById('sidebar-friends-badge').hidden, true, 'бейдж в меню погас после принятия');
+  assert.equal(document.getElementById('friends-requests-btn-count').hidden, true, 'бейдж на кнопке погас');
+  assert.match(document.getElementById('friends-incoming-list').textContent, /Новых заявок нет/, 'открытое окно обновилось без закрытия');
+  document.getElementById('friend-requests-close').click();
+  await tick();
+  assert.equal(document.getElementById('friend-requests-overlay').hidden, true);
 
   // Зритель заходит в «Друзья» по клику на статистику в профиле и видит свежее фото
   await clickLogout(document, 'sidebar-logout');

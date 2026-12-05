@@ -2838,6 +2838,7 @@
     friendRemoteCache = [];
     storage.remove(KEYS.user);
     closeDialog('avatar-overlay', { restoreFocus: false });
+    closeDialog('friend-requests-overlay', { restoreFocus: false });
     updateAuthUI();
     closeSidebar();
     renderCards();
@@ -3531,11 +3532,14 @@
   }
 
   function syncFriendsBadge() {
-    const badge = $('sidebar-friends-badge');
-    if (!badge) return;
     const count = currentUser ? getFriendRelations().incoming.length : 0;
-    badge.textContent = count;
-    badge.hidden = count === 0;
+    for (const id of ['sidebar-friends-badge', 'friends-requests-btn-count']) {
+      const badge = $(id);
+      if (!badge) continue;
+      badge.textContent = count;
+      badge.hidden = count === 0;
+    }
+    $('friends-requests-btn')?.classList.toggle('has-requests', count > 0);
   }
 
   function friendPerson(login) {
@@ -3593,6 +3597,52 @@
     return { friends, incoming, outgoing, photoTiles };
   }
 
+  function renderFriendRequestsModal(incoming = null, outgoing = null) {
+    const list = $('friends-incoming-list');
+    if (!list) return;
+    const rel = getFriendRelations();
+    const inc = incoming || rel.incoming;
+    const out = outgoing || rel.outgoing;
+
+    const countEl = $('friends-incoming-count');
+    countEl.textContent = inc.length;
+    countEl.hidden = inc.length === 0;
+
+    if (!inc.length) {
+      list.innerHTML = `<div class="friends-empty friend-requests-empty">
+        <span>Новых заявок нет. Отправьте другу ссылку на свой профиль — он добавит вас в один клик.</span>
+        <button type="button" class="btn btn-outline btn-sm" data-action="copy-profile-link">↗ Скопировать ссылку на профиль</button>
+      </div>`;
+    } else {
+      list.innerHTML = inc.map(incomingRequestItemHtml).join('');
+    }
+
+    $('friends-modal-outgoing').hidden = out.length === 0;
+    $('friends-modal-outgoing-list').innerHTML = out.map((r) => `<button type="button" class="friend-pending-chip" data-action="open-profile" data-login="${escapeHtml(r.friend_login)}">⏳ ${escapeHtml(friendPerson(r.friend_login).name)}</button>`).join('');
+
+    const overlay = $('friend-requests-overlay');
+    if (!overlay.hidden && !overlay.contains(document.activeElement)) {
+      const firstBtn = list.querySelector('[data-action="accept-friend"]') || $('friend-requests-close');
+      firstBtn?.focus({ preventScroll: true });
+    }
+  }
+
+  async function openFriendRequestsModal(trigger = null) {
+    if (!currentUser) { openAuth(trigger); return; }
+    haptic(5);
+    renderFriendRequestsModal();
+    openDialog('friend-requests-overlay', trigger);
+    if (remoteOnline) {
+      await refreshFriendCache();
+      if (disposed || $('friend-requests-overlay').hidden) return;
+      const { incoming, outgoing } = getFriendRelations();
+      await ensureProfilesForLogins([...incoming.map((r) => r.user_login), ...outgoing.map((r) => r.friend_login)]);
+      if (disposed || $('friend-requests-overlay').hidden) return;
+      renderFriendRequestsModal(incoming, outgoing);
+      syncFriendsBadge();
+    }
+  }
+
   function renderFriendsPage() {
     const guest = $('friends-guest');
     const body = $('friends-body');
@@ -3609,9 +3659,7 @@
     const { friends, incoming, outgoing, photoTiles } = getFriendFeedData();
     syncFriendsBadge();
 
-    $('friends-requests-panel').hidden = incoming.length === 0;
-    $('friends-incoming-count').textContent = incoming.length;
-    $('friends-incoming-list').innerHTML = incoming.map(incomingRequestItemHtml).join('');
+    renderFriendRequestsModal(incoming, outgoing);
 
     $('friends-outgoing-list').innerHTML = outgoing.length
       ? `<span class="friends-outgoing-label">Ожидают ответа:</span>${outgoing.map((r) => `<button type="button" class="friend-pending-chip" data-action="open-profile" data-login="${escapeHtml(r.friend_login)}">⏳ ${escapeHtml(friendPerson(r.friend_login).name)}</button>`).join('')}`
@@ -4091,13 +4139,8 @@
       }
       if (action === 'filter-tag') { setFilterTag(actionEl.dataset.tag); return; }
       if (action === 'open-profile') { openProfile(actionEl.dataset.login); return; }
-      if (action === 'open-own-profile') { openProfile(null); return; }
       if (action === 'open-friends') { switchSection('friends'); return; }
-      if (action === 'focus-add-friend') {
-        $('friends-add-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        $('friends-login-input').focus({ preventScroll: true });
-        return;
-      }
+      if (action === 'open-friend-requests') { openFriendRequestsModal(actionEl); return; }
       if (action === 'edit-avatar') { if (!actionEl.disabled) openAvatarDialog(actionEl); return; }
       if (action === 'photo') { e.stopPropagation(); openLightbox(id, Number(actionEl.dataset.index)); return; }
       if (action === 'remove-photo') {
@@ -4434,6 +4477,7 @@
     $('auth-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
     $('profile-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
     $('friends-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
+    $('friend-requests-close').addEventListener('click', () => closeDialog('friend-requests-overlay'));
     $('lightbox-open-story').addEventListener('click', () => {
       const failureId = lightboxState.failureId;
       if (!failureId) return;

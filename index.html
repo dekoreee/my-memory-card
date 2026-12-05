@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.3.7">
+  <link rel="stylesheet" href="style.css?v=1.3.8">
   <link rel="canonical" id="meta-canonical" href="/">
   <meta property="og:site_name" content="КРАШТЕСТ">
   <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
@@ -445,15 +445,12 @@
                 <p class="section-subtitle">Ваши друзья и недавно добавленные фотографии из их историй</p>
               </div>
               <div class="friends-header-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-action="focus-add-friend">＋ Добавить друга</button>
-                <button type="button" class="btn btn-outline btn-sm" data-action="open-own-profile">Мой профиль</button>
+                <button type="button" class="btn btn-outline btn-sm friend-requests-trigger" id="friends-requests-btn" data-action="open-friend-requests">
+                  <span>Входящие заявки</span>
+                  <span id="friends-requests-btn-count" class="nav-count nav-count-alert" hidden>0</span>
+                </button>
               </div>
             </header>
-
-            <section class="profile-panel friends-requests-panel" id="friends-requests-panel" aria-labelledby="friends-requests-title" hidden>
-              <h2 id="friends-requests-title" class="panel-title">Заявки в друзья <span id="friends-incoming-count" class="comments-count">0</span></h2>
-              <div id="friends-incoming-list"></div>
-            </section>
 
             <section class="profile-panel friends-add-panel" id="friends-add-panel" aria-labelledby="friends-add-page-title">
               <h2 id="friends-add-page-title" class="panel-title">Добавить друга</h2>
@@ -905,6 +902,27 @@
     </div>
   </div>
 
+  <!-- ЗАЯВКИ В ДРУЗЬЯ -->
+  <div class="modal-overlay" id="friend-requests-overlay" role="dialog" aria-modal="true" aria-labelledby="friend-requests-modal-title" hidden>
+    <div class="modal modal-compact friend-requests-modal">
+      <div class="modal-sticky-head">
+        <div>
+          <h3 id="friend-requests-modal-title" class="modal-title">Заявки в друзья</h3>
+          <p class="modal-subtitle" id="friend-requests-modal-subtitle">Кто хочет добавить вас в друзья</p>
+        </div>
+        <button type="button" class="modal-close" id="friend-requests-close" aria-label="Закрыть">&times;</button>
+      </div>
+      <div class="friend-requests-modal-body">
+        <h4 class="friend-requests-group-title">Входящие <span id="friends-incoming-count" class="comments-count" hidden>0</span></h4>
+        <div id="friends-incoming-list"></div>
+        <div id="friends-modal-outgoing" hidden>
+          <h4 class="friend-requests-group-title friend-requests-group-gap">Ожидают ответа</h4>
+          <div id="friends-modal-outgoing-list" class="friends-outgoing-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- АВАТАР ПРОФИЛЯ -->
   <div class="modal-overlay" id="avatar-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-dialog-title" hidden>
     <div class="modal modal-compact">
@@ -975,6 +993,6 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="script.js?v=1.3.7"></script>
+  <script src="script.js?v=1.3.8"></script>
 </body>
 </html>
