@@ -1108,3 +1108,336 @@ button.tag-chip:hover, .tag-chip.is-active { color: var(--accent); border-color:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ============================================================
+   v1.3 · Telegram UX: нижняя навигация, split-view, чат и отклик
+   ============================================================ */
+:root {
+  --bottom-nav-h: 60px;
+  --tg-list-w: 400px;
+}
+
+/* Тактильный отклик и плавность */
+.failure-card, .btn, .card-icon-btn, .bottom-nav-item, .filter-btn, .view-tab, .action-btn, .mobile-fab {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.failure-card {
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+@media (hover: hover) {
+  .failure-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+  }
+}
+.failure-card:active { transform: scale(0.985); }
+.btn:active:not(:disabled), .card-icon-btn:active, .filter-btn:active, .view-tab:active, .action-btn:active { transform: scale(0.96); }
+.card-icon-btn { min-width: 34px; min-height: 34px; border-radius: 10px; transition: background 0.15s ease, transform 0.12s ease, color 0.15s ease; }
+.card-icon-btn:hover { background: var(--surface-2); }
+body[data-view="saved"] #section-failures .page-header > [data-open-submit] { display: none !important; }
+.failure-card.is-current {
+  border-color: var(--accent) !important;
+  box-shadow: inset 3px 0 0 var(--accent), 0 6px 20px rgba(0, 0, 0, 0.2);
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent-soft));
+}
+
+.sidebar-link-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nav-count {
+  min-width: 22px; height: 20px; padding: 0 6px; border-radius: 99px;
+  background: var(--surface-3); color: var(--text-dim); font-size: 0.72rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sidebar-link.active .nav-count { background: var(--accent); color: #fff; }
+
+/* Подсказка клавиши «/» в поиске */
+.search-kbd {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px;
+  font: 600 0.72rem var(--font-mono); color: var(--text-faint); background: var(--bg-2);
+  pointer-events: none; transition: opacity 0.15s ease;
+}
+.museum-tools input { padding-right: 38px; }
+.search-wrap:focus-within .search-kbd { opacity: 0; }
+
+/* Хлебные крошки на странице истории */
+.breadcrumbs { justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.breadcrumbs-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+/* Шапка просмотра истории */
+.detail-back-btn {
+  display: none; align-items: center; gap: 2px; padding: 7px 10px 7px 6px;
+  background: none; border: none; border-radius: 10px; color: var(--accent);
+  font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.detail-back-btn:active { background: var(--accent-soft); }
+.detail-head-caption {
+  display: none; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.92rem; font-weight: 600; color: var(--text); align-self: center;
+}
+.modal-detail.is-info .detail-back-btn, .modal-detail.is-info .detail-head-caption { display: none !important; }
+
+/* Комментарии в стиле чата Telegram */
+.comments-list { gap: 14px; }
+.comment-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: transparent; border: none; padding: 0; border-radius: 0;
+}
+.comment-avatar { width: 34px; height: 34px; flex: 0 0 34px; margin-top: 2px; }
+.comment-bubble {
+  position: relative; min-width: 0; flex: 1; max-width: 660px;
+  padding: 9px 12px 7px; border-radius: 4px 15px 15px 15px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  animation: bubbleIn 0.16s ease;
+}
+@keyframes bubbleIn { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.comment-bubble.is-own {
+  background: color-mix(in srgb, var(--surface-2) 88%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.comment-head { margin-bottom: 3px; }
+.comment-author { color: hsl(var(--avatar-hue, 210) 72% 75%); font-size: 0.88rem; }
+[data-theme="light"] .comment-author { color: hsl(var(--avatar-hue, 210) 62% 36%); }
+.comment-quote {
+  margin: 4px 0 7px; padding: 4px 9px; border-left: 3px solid hsl(var(--avatar-hue, 210) 65% 62%);
+  background: rgba(0, 0, 0, 0.16); border-radius: 6px; display: grid; gap: 1px; font-size: 0.8rem;
+}
+[data-theme="light"] .comment-quote { background: rgba(0, 0, 0, 0.05); }
+.comment-quote strong { color: hsl(var(--avatar-hue, 210) 72% 75%); font-size: 0.78rem; }
+.comment-quote span { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comment-actions { justify-content: flex-end; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+.comment-action-btn { min-height: 26px; padding: 2px 6px; border-radius: 8px; }
+.comment-action-btn:hover { background: rgba(0, 0, 0, 0.14); }
+.comment-like-pill { padding: 2px 9px; border-radius: 99px; background: rgba(0, 0, 0, 0.16); border: 1px solid transparent; }
+[data-theme="light"] .comment-like-pill { background: rgba(0, 0, 0, 0.05); }
+.comment-like-pill.is-active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.comment-time { align-self: center; margin-left: 2px; }
+.comment-replies { margin: 12px 0 0 44px; padding-left: 0; border-left: none; gap: 12px; }
+.reply-banner { border-left: 3px solid var(--accent); border-radius: 8px; }
+.reply-banner-icon { color: var(--accent); font-weight: 700; }
+
+/* Панель ввода комментария как в мессенджере */
+.tg-composer {
+  position: sticky; bottom: -16px; z-index: 6;
+  padding: 10px 12px; border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2);
+}
+.tg-composer-label { display: grid; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--text-dim); }
+.tg-composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.tg-composer-input.form-textarea {
+  min-height: 44px; max-height: 150px; height: 44px; resize: none;
+  border-radius: 14px; padding: 10px 13px; line-height: 1.45; overflow-y: auto;
+}
+.tg-send-btn {
+  width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: none;
+  display: grid; place-items: center; background: var(--accent); color: #fff; cursor: pointer;
+  box-shadow: 0 4px 14px var(--accent-glow);
+  transition: transform 0.14s ease, background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.tg-send-btn:disabled { background: var(--surface-3); color: var(--text-faint); cursor: default; opacity: 0.65; box-shadow: none; }
+.tg-send-btn:not(:disabled):hover { background: var(--accent-hover); }
+.tg-send-btn:not(:disabled):active { transform: scale(0.9); }
+.tg-composer-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7rem; color: var(--text-faint); }
+
+/* Уведомления-снекбары */
+.toast-container { align-items: flex-end; }
+.toast {
+  display: inline-flex; align-items: center; gap: 9px; width: fit-content; max-width: 100%;
+  padding: 9px 16px 9px 9px; border-radius: 100px;
+  border: 1px solid var(--border-strong); border-left: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-3) 96%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-size: 0.86rem; line-height: 1.35;
+}
+.toast-icon {
+  width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--success); color: #062b14;
+  font-weight: 800; font-size: 0.78rem; line-height: 1;
+}
+.toast.error .toast-icon { background: var(--accent); color: #fff; }
+
+/* Нижняя навигация и FAB скрыты на ПК */
+.bottom-nav, .mobile-fab { display: none; }
+
+/* ============================================================
+   ПК ≥1100px: двухпанельный режим Telegram Desktop в музее
+   ============================================================ */
+@media (min-width: 1100px) {
+  body.tg-split[data-section="failures"] .gallery { padding-top: calc(var(--header-h) + 18px); }
+  body.tg-split[data-section="failures"] .gallery > .container {
+    width: var(--tg-list-w); max-width: var(--tg-list-w); margin: 0; padding: 0 14px 60px;
+  }
+  body.tg-split[data-section="failures"] .page-header { margin-bottom: 12px; }
+  body.tg-split[data-section="failures"] .page-header .eyebrow,
+  body.tg-split[data-section="failures"] .page-header .section-subtitle,
+  body.tg-split[data-section="failures"] .page-header > [data-open-submit],
+  body.tg-split[data-section="failures"] #exhibit-day { display: none !important; }
+  body.tg-split[data-section="failures"] .section-title { font-size: 1.4rem; margin-bottom: 0; }
+  body.tg-split[data-section="failures"] .view-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body.tg-split[data-section="failures"] .view-tab { flex: 1 0 auto; padding: 8px 11px; font-size: 0.82rem; white-space: nowrap; }
+  body.tg-split[data-section="failures"] .museum-tools { flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  body.tg-split[data-section="failures"] .search-field, body.tg-split[data-section="failures"] .sort-wrap { flex: 0 0 auto; width: 100%; }
+  body.tg-split[data-section="failures"] .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  body.tg-split[data-section="failures"] .filter-btn { flex: 0 0 auto; }
+  body.tg-split[data-section="failures"] .popular-tags { display: none; }
+  body.tg-split[data-section="failures"] .failures-grid { grid-template-columns: 1fr !important; gap: 10px; }
+  body.tg-split[data-section="failures"] .failure-card { padding: 14px 15px; }
+  body.tg-split[data-section="failures"] .failure-card-desc,
+  body.tg-split[data-section="failures"] .card-lesson-preview {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  body.tg-split[data-section="failures"] .failure-card .card-photos { display: none; }
+  body.tg-split[data-section="failures"] .footer { display: none; }
+
+  body.tg-split[data-section="failures"] #modal-overlay {
+    top: var(--header-h); right: 0; bottom: 0; left: calc(var(--sidebar-w) + var(--tg-list-w));
+    padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+    pointer-events: none; z-index: 90; animation: none; display: block;
+  }
+  body.tg-split.sidebar-hidden[data-section="failures"] #modal-overlay { left: var(--tg-list-w); }
+  body.tg-split[data-section="failures"] #detail-modal-box {
+    pointer-events: auto; width: 100%; max-width: none; height: 100%; max-height: none;
+    border-radius: 0; border: none; border-left: 1px solid var(--border);
+    background: var(--bg); box-shadow: -12px 0 36px rgba(0, 0, 0, 0.28);
+    padding: 0 28px 28px; animation: none;
+  }
+  body.tg-split[data-section="failures"] .detail-sticky-head {
+    top: 0; margin: 0 -28px 18px; padding: 12px 28px; min-height: 56px;
+    justify-content: flex-start; border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+  }
+  body.tg-split[data-section="failures"] .detail-head-caption { display: block; }
+  body.tg-split[data-section="failures"] #detail-modal-box .story-article,
+  body.tg-split[data-section="failures"] #detail-modal-box .comments-block { max-width: 760px; margin-left: auto; margin-right: auto; }
+  body.tg-split[data-section="failures"] .tg-composer { bottom: -12px; }
+}
+
+/* ============================================================
+   Телефоны и небольшие планшеты ≤860px: нижняя панель + FAB
+   ============================================================ */
+@media (max-width: 860px) {
+  body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px); }
+  .search-kbd { display: none; }
+  .museum-tools input { padding-right: 16px; }
+  .nav-add-btn { display: none !important; }
+
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 140;
+    height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+  }
+  .bottom-nav-item {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 48px; padding: 2px 2px; background: none; border: none; border-radius: 12px;
+    color: var(--text-faint); cursor: pointer; font-size: 0.68rem; font-weight: 500;
+    transition: color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  }
+  .bottom-nav-item.active { color: var(--accent); font-weight: 600; }
+  .bottom-nav-item:active { transform: scale(0.93); background: var(--surface-2); }
+  .bottom-nav-icon { position: relative; display: grid; place-items: center; width: 32px; height: 27px; }
+  .bottom-nav-badge {
+    position: absolute; top: -5px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 99px; background: var(--accent); color: #fff; border: 2px solid var(--surface);
+    font-size: 0.62rem; font-weight: 700; line-height: 13px; text-align: center;
+  }
+  .bottom-nav-avatar { width: 24px; height: 24px; flex: 0 0 24px; font-size: 0.66rem; }
+  .bottom-nav-avatar .avatar-emoji { font-size: 0.85rem; }
+  .bottom-nav-item.active .bottom-nav-avatar { box-shadow: 0 0 0 2px var(--accent); }
+  .bottom-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .mobile-fab {
+    display: grid; place-items: center;
+    position: fixed; right: 16px; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
+    width: 56px; height: 56px; border-radius: 50%; border: none; z-index: 135;
+    background: var(--accent); color: #fff; cursor: pointer;
+    box-shadow: 0 8px 24px var(--accent-glow), 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.16s ease, background 0.18s ease;
+  }
+  .mobile-fab:hover { background: var(--accent-hover); }
+  .mobile-fab:active { transform: scale(0.9); }
+  body:has(.modal-overlay:not([hidden])) .mobile-fab,
+  body:has(#photo-lightbox:not([hidden])) .mobile-fab,
+  body:has(#sidebar.open) .mobile-fab {
+    opacity: 0; pointer-events: none; transform: scale(0.75);
+  }
+
+  .toast-container {
+    left: 12px; right: 12px; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
+    align-items: center; max-width: none; z-index: 450;
+  }
+  .toast { text-align: left; }
+
+  /* Полноэкранное чтение истории как пост в Telegram */
+  #modal-overlay { padding: 0; align-items: stretch; }
+  #detail-modal-box:not(.is-info) {
+    width: 100%; height: 100dvh; max-height: 100dvh; max-width: 100%;
+    border-radius: 0; border: none; padding: 0 16px 20px;
+  }
+  #detail-modal-box:not(.is-info) .detail-sticky-head {
+    top: 0; margin: 0 -16px 14px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+    min-height: 52px; justify-content: flex-start; gap: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  #detail-modal-box:not(.is-info) .detail-back-btn { display: inline-flex; }
+  #detail-modal-box:not(.is-info) .detail-head-caption { display: block; font-size: 0.86rem; }
+  #detail-modal-box:not(.is-info) #modal-close,
+  #detail-modal-box:not(.is-info) #modal-open-full { display: none; }
+  #detail-modal-box:not(.is-info) .story-title { font-size: 1.35rem; }
+  #detail-modal-box:not(.is-info) .story-meta { gap: 6px 10px; }
+  #modal-overlay:has(.modal-detail.is-info) { align-items: flex-end; }
+  .modal-detail.is-info {
+    height: auto; max-height: 92dvh; border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal-detail.is-info .modal-sticky-head { top: -20px; margin: -20px -16px 12px; padding: 16px; }
+
+  /* Вкладки и категории — горизонтальная лента папок */
+  .view-tabs {
+    display: flex !important; flex-wrap: nowrap; overflow-x: auto; gap: 4px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .view-tabs::-webkit-scrollbar, .filters::-webkit-scrollbar { display: none; }
+  .view-tab { flex: 0 0 auto; white-space: nowrap; padding: 8px 13px !important; min-height: 38px; }
+  .filters {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 -16px 12px; padding: 2px 16px 4px; scroll-padding: 0 16px;
+  }
+  .filter-btn { flex: 0 0 auto; min-height: 36px; white-space: nowrap; }
+
+  /* Поле комментария прилипает снизу при чтении обсуждения */
+  .tg-composer { bottom: -10px; padding: 9px 10px; }
+  .tg-composer-foot span:first-child { display: none; }
+  .comment-replies { margin-left: 22px; }
+}
+
+@media (max-width: 640px) {
+  /* Полоска-ручка для закрытия bottom-sheet свайпом вниз */
+  .modal:not(#detail-modal-box) .modal-sticky-head { flex-wrap: wrap; cursor: grab; }
+  .modal:not(#detail-modal-box) .modal-sticky-head::before {
+    content: ""; flex: 0 0 100%; width: 38px; height: 4px; border-radius: 99px;
+    background: var(--border-strong); margin: -6px auto 8px;
+  }
+  .modal-detail.is-info .modal-sticky-head::before {
+    content: ""; flex: 0 0 100%; width: 38px; height: 4px; border-radius: 99px;
+    background: var(--border-strong); margin: -6px auto 8px;
+  }
+  .modal.is-dragging { transition: none !important; animation: none !important; user-select: none; }
+  .page-header { gap: 8px; margin-bottom: 16px; }
+  .page-header > [data-open-submit] { display: none !important; }
+  .breadcrumbs {
+    position: sticky; top: var(--header-h); z-index: 40;
+    margin: -12px -16px 16px; padding: 8px 16px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .breadcrumb-sep, .breadcrumbs-left a { display: none; }
+  #section-fail .tg-composer { bottom: -8px; }
+  .footer { padding-bottom: 28px; }
+}

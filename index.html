@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>КРАШТЕСТ — честная база опыта, ошибок и выводов</title>
-  <meta name="description" content="Истории провалов разработчиков: контекст, решение, итог и главный урок. Честный опыт вместо идеального портфолио.">
+  <meta name="description" content="Честные истории провалов: контекст, решение, итог и главный урок. Опыт вместо идеального портфолио.">
   <script>if (location.protocol !== 'file:') { var b = document.createElement('base'); b.href = '/'; document.head.appendChild(b); }</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.2.8">
+  <link rel="stylesheet" href="style.css?v=1.3.0">
   <link rel="canonical" id="meta-canonical" href="/">
   <meta property="og:site_name" content="КРАШТЕСТ">
   <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
-  <meta property="og:description" id="meta-og-description" content="Истории провалов: что пошло не так, сколько это стоило и какой урок из этого вынесли.">
+  <meta property="og:description" id="meta-og-description" content="Истории провалов: что пошло не так, к чему это привело и какой урок из этого вынесли.">
   <meta property="og:url" id="meta-og-url" content="/">
   <meta property="og:type" id="meta-og-type" content="website">
   <meta name="twitter:card" content="summary">
@@ -59,11 +59,13 @@
     <nav class="sidebar-nav">
       <a href="/" class="sidebar-link active" data-section="home">Главная</a>
       <a href="#gallery" class="sidebar-link" data-section="failures">Музей провалов</a>
-      <button type="button" class="sidebar-link" data-section="saved">⭐ Избранное</button>
+      <button type="button" class="sidebar-link sidebar-link-row" data-section="saved"><span>⭐ Избранное</span><span id="sidebar-saved-count" class="nav-count" hidden>0</span></button>
       <button type="button" class="sidebar-link" data-section="profile">Мой профиль</button>
       <button type="button" class="sidebar-link" data-section="updates">Обновления сайта</button>
       <div class="sidebar-divider"></div>
       <a href="rules.html" class="sidebar-link">Правила публикации</a>
+      <button type="button" class="sidebar-link" data-modal="privacy">Конфиденциальность</button>
+      <button type="button" class="sidebar-link" data-modal="terms">Условия</button>
       <button type="button" class="sidebar-link" id="sidebar-logout" hidden>Выйти из аккаунта</button>
     </nav>
     <p class="sidebar-note">Не портфолио.<br>Честная база опыта.</p>
@@ -203,7 +205,8 @@
               <label for="museum-search" class="tools-caption">Поиск по историям, урокам или #тегу</label>
               <div class="search-wrap">
                 <span class="search-icon" aria-hidden="true">⌕</span>
-                <input type="search" id="museum-search">
+                <input type="search" id="museum-search" title="Быстрый фокус: клавиша / или Ctrl+K">
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
               </div>
             </div>
             <label class="sort-wrap">
@@ -261,9 +264,12 @@
       <section class="fail-page" aria-label="Страница провала">
         <div class="container container-reading">
           <nav class="breadcrumbs" aria-label="Хлебные крошки">
-            <button type="button" class="btn-back" id="fail-page-back">← Назад</button>
-            <span class="breadcrumb-sep">/</span>
-            <a href="#gallery" data-section-link="failures">Музей провалов</a>
+            <div class="breadcrumbs-left">
+              <button type="button" class="btn-back" id="fail-page-back">← Назад</button>
+              <span class="breadcrumb-sep">/</span>
+              <a href="#gallery" data-section-link="failures">Музей провалов</a>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="fail-page-share" aria-label="Поделиться историей">↗ Поделиться</button>
           </nav>
           <div id="fail-page-body"></div>
         </div>
@@ -445,6 +451,17 @@
             <p class="section-subtitle">Что уже запустили и куда движемся дальше</p>
           </header>
           <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.3 · Удобство как в Telegram</span><span class="release-date">5 декабря 2026</span></div>
+            <h2>Всё под большим пальцем на телефоне и в два окна на компьютере</h2>
+            <ul class="release-list">
+              <li>На телефоне внизу — панель разделов: Главная, Провалы, ⭐ Избранное, Профиль и Ещё, а круглая кнопка «＋» всегда под рукой на главной и в музее.</li>
+              <li>На широком экране музей работает как Telegram Desktop: слева список историй, справа — открытый разбор без потери прокрутки списка.</li>
+              <li>Комментарии оформлены как чат: пузыри с аватарами, цитаты в ответах, круглая кнопка отправки, авто-растягивание поля и отправка по Enter / Ctrl+Enter.</li>
+              <li>Лайки и ответы больше не сбрасывают прокрутку открытой истории, окна на телефоне закрываются свайпом вниз за верхний край.</li>
+              <li>Быстрый поиск по клавише «/» или Ctrl+K, горизонтальная прокрутка вкладок и категорий, аккуратные уведомления над нижней панелью.</li>
+            </ul>
+          </article>
+          <article class="release-card">
             <div class="release-meta"><span class="release-version">Версия 1.2 · Жизненные провалы и аватары</span><span class="release-date">5 декабря 2026</span></div>
             <h2>Не только про код: 7 категорий жизни и аватары участников</h2>
             <ul class="release-list">
@@ -522,6 +539,33 @@
       </div>
     </div>
   </footer>
+
+  <!-- Нижняя панель разделов и плавающая кнопка (только главная и музей) -->
+  <button type="button" id="mobile-fab" class="mobile-fab" aria-label="Добавить провал" title="Добавить провал" hidden>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Быстрая навигация">
+    <button type="button" class="bottom-nav-item active" data-bottom-nav="home" aria-current="page">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg></span>
+      <span class="bottom-nav-label">Главная</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-bottom-nav="failures">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>
+      <span class="bottom-nav-label">Провалы</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-bottom-nav="saved">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span id="bottom-saved-count" class="bottom-nav-badge" hidden>0</span></span>
+      <span class="bottom-nav-label">Избранное</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-bottom-nav="profile">
+      <span class="bottom-nav-icon" aria-hidden="true"><span class="mini-avatar bottom-nav-avatar" id="bottom-nav-avatar">👤</span></span>
+      <span class="bottom-nav-label">Профиль</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-bottom-nav="menu" aria-controls="sidebar" aria-expanded="false">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+      <span class="bottom-nav-label">Ещё</span>
+    </button>
+  </nav>
 
   <!-- ФОРМА ДОБАВЛЕНИЯ: 2 ШАГА -->
   <div class="modal-overlay submit-overlay" id="submit-overlay" role="dialog" aria-modal="true" aria-labelledby="submit-title" hidden>
@@ -711,11 +755,13 @@
   <!-- МОДАЛКА ПРОСМОТРА / ИНФО -->
   <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal modal-detail" id="detail-modal-box">
-      <div class="modal-sticky-head">
+      <div class="modal-sticky-head detail-sticky-head">
         <h2 id="modal-title" class="modal-title sr-only">Карточка провала</h2>
+        <button type="button" class="detail-back-btn" id="modal-back-btn" aria-label="Назад к списку">‹ Назад</button>
+        <span class="detail-head-caption" id="detail-head-caption" aria-hidden="true">Разбор провала</span>
         <div class="modal-head-actions">
           <button type="button" class="btn btn-outline btn-sm" id="modal-open-full" hidden>Открыть полностью ↗</button>
-          <button type="button" class="modal-close" id="modal-close" aria-label="Закрыть">&times;</button>
+          <button type="button" class="modal-close" id="modal-close" aria-label="Закрыть (Esc)" title="Закрыть (Esc)">&times;</button>
         </div>
       </div>
       <div class="modal-content" id="modal-content"></div>
@@ -859,6 +905,6 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="script.js?v=1.2.8"></script>
+  <script src="script.js?v=1.3.0"></script>
 </body>
 </html>

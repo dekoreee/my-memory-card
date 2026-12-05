@@ -87,7 +87,7 @@
 
   const DEFAULT_META = {
     title: 'КРАШТЕСТ — честная база опыта, ошибок и выводов',
-    description: 'Истории провалов: что пошло не так, сколько это стоило и какой урок из этого вынесли.',
+    description: 'Истории провалов: что пошло не так, к чему это привело и какой урок из этого вынесли.',
   };
 
   const $ = (id) => document.getElementById(id);
@@ -842,8 +842,30 @@
     toastTimers.add(timer);
   }
 
+  function haptic(ms = 6) {
+    try { if (window.matchMedia?.('(pointer: coarse)')?.matches) navigator.vibrate?.(ms); } catch { /* необязательная вибрация */ }
+  }
+
+  function isSplitDetail() {
+    return detailMode === 'modal'
+      && currentSection === 'failures'
+      && !$('modal-overlay').hidden
+      && window.innerWidth >= 1100;
+  }
+
+  function syncSplitMode() {
+    const split = isSplitDetail();
+    document.body.classList.toggle('tg-split', split);
+    document.querySelectorAll('.failure-card[data-card-id]').forEach((card) => {
+      const current = Boolean(activeDetailId) && card.dataset.cardId === String(activeDetailId) && !$('modal-overlay').hidden;
+      card.classList.toggle('is-current', current);
+    });
+  }
+
   function syncBodyLock() {
-    const locked = dialogStack.length > 0 || $('sidebar').classList.contains('open') && window.innerWidth < 1024 || !$('photo-lightbox').hidden;
+    syncSplitMode();
+    const onlySplitDetail = dialogStack.length > 0 && dialogStack.every((d) => d.id === 'modal-overlay') && isSplitDetail();
+    const locked = (dialogStack.length > 0 && !onlySplitDetail) || $('sidebar').classList.contains('open') && window.innerWidth < 1024 || !$('photo-lightbox').hidden;
     document.body.style.overflow = locked ? 'hidden' : '';
   }
 
@@ -861,7 +883,8 @@
     el.hidden = false;
     syncBodyLock();
     const focusTarget = el.querySelector('[data-autofocus]') || el.querySelector('input:not([type="hidden"]):not([readonly]), textarea, select') || el.querySelector('.modal-close') || el.querySelector('button');
-    if (focusTarget && typeof focusTarget.focus === 'function') {
+    const keepListFocus = id === 'modal-overlay' && isSplitDetail() && trigger && !el.contains(trigger);
+    if (focusTarget && typeof focusTarget.focus === 'function' && !keepListFocus) {
       setTimeout(() => { if (!disposed && !el.hidden && el.isConnected) focusTarget.focus({ preventScroll: true }); }, 0);
     }
   }
@@ -880,6 +903,10 @@
       activeDetailId = null;
       detailMode = null;
       replyTarget = null;
+    }
+    if (id === 'modal-overlay') {
+      $('modal-title').classList.add('sr-only');
+      syncSplitMode();
     }
   }
 
@@ -931,6 +958,7 @@
     storage.set(bookmarkStorageKey(), list);
     updateSavedCount();
     showToast(saved ? 'Добавлено в избранное' : 'Убрано из избранного');
+    if (saved) haptic(8);
     refreshOpenDetail();
     renderCards();
     return saved;
@@ -938,9 +966,12 @@
 
   function updateSavedCount() {
     const count = loadBookmarks().length;
-    const el = $('saved-count');
-    el.textContent = count;
-    el.hidden = count === 0;
+    for (const id of ['saved-count', 'bottom-saved-count', 'sidebar-saved-count']) {
+      const el = $(id);
+      if (!el) continue;
+      el.textContent = count;
+      el.hidden = count === 0;
+    }
   }
 
   async function likeFailure(id) {
@@ -954,6 +985,7 @@
     likes.push(String(id));
     storage.set(KEYS.likes, likes);
     f.likes += 1;
+    haptic(8);
     updateFailureMeta(f.id, { likes: f.likes });
 
     const localItem = localFailures.find((x) => String(x.id) === f.id);
@@ -1086,6 +1118,7 @@
     const emptySearch = $('empty-search');
 
     grid.innerHTML = toShow.map((f) => failureCardHtml(f)).join('');
+    syncSplitMode();
     $('load-more').hidden = toShow.length >= filtered.length;
 
     if (filtered.length === 0) {
@@ -1418,22 +1451,58 @@
       <div class="comments-list" data-comments-list>
         ${commentsTreeHtml(f)}
       </div>
-      ${currentUser ? `<form class="comment-form" data-comment-form data-id="${escapeHtml(f.id)}">
-          ${replyTarget ? `<div class="reply-banner"><span>Ответ для <strong>${escapeHtml(replyTarget.author)}</strong></span><button type="button" data-action="cancel-reply" aria-label="Отменить ответ">×</button></div>` : ''}
+      ${currentUser ? `<form class="comment-form tg-composer" data-comment-form data-id="${escapeHtml(f.id)}">
+          ${replyTarget ? `<div class="reply-banner"><span class="reply-banner-icon" aria-hidden="true">↩</span><span>Ответ для <strong>${escapeHtml(replyTarget.author)}</strong></span><button type="button" data-action="cancel-reply" aria-label="Отменить ответ">×</button></div>` : ''}
           <div class="comment-identity-row">
             <span>От имени: <strong data-comment-identity>${escapeHtml(currentDisplayName())}</strong></span>
-            <label class="checkbox-inline"><input type="checkbox" data-comment-anon> Написать анонимно</label>
+            <label class="checkbox-inline"><input type="checkbox" data-comment-anon> Анонимно</label>
           </div>
-          <label class="form-label" style="display:grid;gap:6px">Ваш комментарий
-            <textarea class="form-textarea" rows="2" maxlength="1000" data-comment-input required></textarea>
+          <label class="form-label tg-composer-label">Ваш комментарий
+            <div class="tg-composer-row">
+              <textarea class="form-textarea tg-composer-input" rows="1" maxlength="1000" data-comment-input required></textarea>
+              <button type="submit" class="tg-send-btn" data-comment-send disabled aria-label="Отправить комментарий" title="Отправить (Enter или Ctrl+Enter)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
           </label>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="field-hint" style="margin:0">Бесплатно · Грабли дарятся в блоке выше</span>
-            <button type="submit" class="btn btn-primary btn-sm">Отправить комментарий</button>
-          </div>
+          <div class="tg-composer-foot"><span>Enter — отправить · Shift+Enter — перенос строки</span><span data-comment-counter>0/1000</span></div>
         </form>`
         : `<div class="comment-guest-box"><span>Войдите, чтобы обсудить разбор — имя подставится из профиля.</span><button type="button" class="btn btn-primary btn-sm" data-action="open-auth">Войти</button></div>`}
     </section>`;
+  }
+
+  function autoGrowTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(Math.max(ta.scrollHeight || 44, 44), 150)}px`;
+  }
+
+  function updateComposerState(ta) {
+    if (!ta) return;
+    const form = ta.closest('[data-comment-form]');
+    const send = form?.querySelector('[data-comment-send]');
+    if (send && !form.dataset.sending) send.disabled = ta.value.trim().length < 2;
+    const counter = form?.querySelector('[data-comment-counter]');
+    if (counter) counter.textContent = `${ta.value.length}/1000`;
+  }
+
+  function syncCommentComposer(scope = document) {
+    scope.querySelectorAll('[data-comment-input]').forEach((ta) => {
+      autoGrowTextarea(ta);
+      updateComposerState(ta);
+    });
+  }
+
+  function formatCommentTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) return formatTimeShort(iso) || d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+    if (d.toDateString() === yesterday.toDateString()) return 'вчера';
+    return formatDateShort(iso) || formatDate(iso);
   }
 
   function commentIsStoryAuthor(c, f) {
@@ -1491,21 +1560,26 @@
       ? ` type="button" data-action="open-profile" data-login="${escapeHtml(c.userLogin)}" aria-label="Профиль ${escapeHtml(c.author)}"`
       : ' aria-hidden="true"';
     const commentAvatar = `<${avatarTag}${avatarAttrs} class="mini-avatar comment-avatar${cp.url ? ' has-image' : ''}" style="--avatar-hue:${cp.hue}">${avatarInnerHtml(cp)}</${avatarTag}>`;
-    return `<article class="comment-item" data-comment-id="${escapeHtml(c.id)}">
-      <div class="comment-head">
-        <div class="comment-author-wrap">
-          ${commentAvatar}
-          ${c.userLogin
-            ? `<button type="button" class="comment-author" data-action="open-profile" data-login="${escapeHtml(c.userLogin)}">${escapeHtml(c.author)}</button>`
-            : `<span class="comment-author">${escapeHtml(c.author)}</span>`}
-          ${isAuthor ? '<span class="author-badge">Автор</span>' : ''}
+    const parent = isReply && c.parentId ? detailComments.find((p) => p.id === c.parentId) : null;
+    const quoteHtml = parent ? `<blockquote class="comment-quote"><strong>${escapeHtml(parent.author)}</strong><span>${escapeHtml(truncate(parent.text, 96))}</span></blockquote>` : '';
+    return `<article class="comment-item" data-comment-id="${escapeHtml(c.id)}" style="--avatar-hue:${cp.hue}">
+      ${commentAvatar}
+      <div class="comment-bubble${c.isOwn ? ' is-own' : ''}">
+        <div class="comment-head">
+          <div class="comment-author-wrap">
+            ${c.userLogin
+              ? `<button type="button" class="comment-author" data-action="open-profile" data-login="${escapeHtml(c.userLogin)}">${escapeHtml(c.author)}</button>`
+              : `<span class="comment-author">${escapeHtml(c.author)}</span>`}
+            ${isAuthor ? '<span class="author-badge">Автор</span>' : ''}
+          </div>
         </div>
-        <time class="comment-time">${escapeHtml(formatDateTime(c.createdAt))}</time>
-      </div>
-      <p class="comment-text">${escapeHtml(c.text)}</p>
-      <div class="comment-actions">
-        <button type="button" class="comment-action-btn${liked ? ' is-active' : ''}" data-action="like-comment" data-comment-id="${escapeHtml(c.id)}" aria-pressed="${liked}">${liked ? '❤️' : '🤍'} <span>${formatNumber(c.likes)}</span></button>
-        ${currentUser ? `<button type="button" class="comment-action-btn" data-action="reply-comment" data-comment-id="${escapeHtml(c.id)}" data-author="${escapeHtml(c.author)}"${isReply ? ` data-root-id="${escapeHtml(c.parentId || c.id)}"` : ''}>Ответить</button>` : ''}
+        ${quoteHtml}
+        <p class="comment-text">${escapeHtml(c.text)}</p>
+        <div class="comment-actions">
+          ${currentUser ? `<button type="button" class="comment-action-btn" data-action="reply-comment" data-comment-id="${escapeHtml(c.id)}" data-author="${escapeHtml(c.author)}"${isReply ? ` data-root-id="${escapeHtml(c.parentId || c.id)}"` : ''}>↩ Ответить</button>` : ''}
+          <button type="button" class="comment-action-btn comment-like-pill${liked ? ' is-active' : ''}" data-action="like-comment" data-comment-id="${escapeHtml(c.id)}" aria-pressed="${liked}">${liked ? '❤️' : '🤍'} <span>${formatNumber(c.likes)}</span></button>
+          <time class="comment-time"${c.createdAt ? ` datetime="${escapeHtml(c.createdAt)}"` : ''} title="${escapeHtml(formatDateTime(c.createdAt))}">${escapeHtml(formatCommentTime(c.createdAt))}</time>
+        </div>
       </div>
     </article>`;
   }
@@ -1604,19 +1678,24 @@
   }
 
   function openDetailModal(f, trigger) {
+    const changedStory = String(activeDetailId) !== String(f.id) || $('modal-overlay').hidden;
     activeDetailId = f.id;
     detailMode = 'modal';
-    replyTarget = null;
-    selectedTipAmount = 25;
-    detailComments = [];
+    if (changedStory) { replyTarget = null; selectedTipAmount = 25; detailComments = []; }
     trackView(f.id);
     $('detail-modal-box').classList.remove('is-info');
     $('modal-title').textContent = f.title;
+    $('detail-head-caption').textContent = f.title;
     $('modal-open-full').hidden = false;
     $('modal-open-full').dataset.id = f.id;
     $('modal-content').innerHTML = detailHtml(f, { fullPage: false });
     openDialog('modal-overlay', trigger);
-    loadCommentsFor(f.id);
+    if (changedStory) {
+      $('detail-modal-box').scrollTop = 0;
+      loadCommentsFor(f.id);
+    }
+    syncCommentComposer($('modal-content'));
+    syncSplitMode();
     const login = getAuthorInfo(f).login;
     if (login) ensureAuthorProfile(login).then(() => refreshOpenDetail());
     if (currentUser && login && !friendRemoteCache.length) refreshFriendCache().then(() => refreshOpenDetail());
@@ -1628,8 +1707,14 @@
     const container = detailContainer();
     if (!f || !container) return;
     const formState = captureDetailFormState();
+    const modalBox = $('detail-modal-box');
+    const modalScroll = detailMode === 'modal' ? modalBox.scrollTop : null;
+    const winScroll = window.scrollY;
     container.innerHTML = detailHtml(f, { fullPage: detailMode === 'page' });
     restoreDetailFormState(formState);
+    if (modalScroll !== null) modalBox.scrollTop = modalScroll;
+    if (detailMode === 'page' && window.scrollY !== winScroll) window.scrollTo({ top: winScroll, behavior: 'auto' });
+    syncCommentComposer(container);
   }
 
   function updatePageMeta(f) {
@@ -1719,6 +1804,7 @@
     trackView(f.id);
     updatePageMeta(f);
     $('fail-page-body').innerHTML = detailHtml(f, { fullPage: true });
+    syncCommentComposer($('fail-page-body'));
     loadCommentsFor(f.id);
     const login = getAuthorInfo(f).login;
     if (login) ensureAuthorProfile(login).then(() => refreshOpenDetail());
@@ -1772,6 +1858,8 @@
     const text = textarea.value.trim();
     if (text.length < 2) { showToast('Напишите хотя бы пару символов.', 'error'); textarea.focus(); return; }
     const submitBtn = form.querySelector('[type="submit"]');
+    if (form.dataset.sending === '1') return;
+    form.dataset.sending = '1';
     submitBtn.disabled = true;
 
     const author = anon ? 'Анонимно' : currentDisplayName();
@@ -1814,7 +1902,9 @@
     } catch (err) {
       showToast(`Не удалось отправить комментарий: ${err.message}`, 'error');
     } finally {
-      submitBtn.disabled = false;
+      delete form.dataset.sending;
+      if (textarea?.isConnected) updateComposerState(textarea);
+      else submitBtn.disabled = false;
     }
   }
 
@@ -1833,7 +1923,18 @@
     if (remoteOnline && isRemoteId(key)) {
       api(`comments?id=eq.${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify({ likes: comment.likes }) }).catch(() => {});
     }
-    refreshOpenDetail();
+    if (liked) haptic(6);
+    const container = detailContainer();
+    if (container) {
+      container.querySelectorAll('[data-action="like-comment"]').forEach((btn) => {
+        if (btn.dataset.commentId !== key) return;
+        btn.classList.toggle('is-active', liked);
+        btn.setAttribute('aria-pressed', String(liked));
+        btn.innerHTML = `${liked ? '❤️' : '🤍'} <span>${formatNumber(comment.likes)}</span>`;
+      });
+    } else {
+      refreshOpenDetail();
+    }
   }
 
   // === ПОДДЕРЖКА ГРАБЛЯМИ (ОТДЕЛЬНО ОТ КОММЕНТАРИЕВ) ===
@@ -2608,8 +2709,14 @@
       const name = currentDisplayName();
       $('nav-username').textContent = name;
       renderAvatarInto($('nav-avatar'), getCurrentAvatarPerson());
+      renderAvatarInto($('bottom-nav-avatar'), getCurrentAvatarPerson());
+    } else if ($('bottom-nav-avatar')) {
+      $('bottom-nav-avatar').className = 'mini-avatar bottom-nav-avatar';
+      $('bottom-nav-avatar').removeAttribute('style');
+      $('bottom-nav-avatar').textContent = '👤';
     }
     renderRoadmapVotes();
+    syncBottomNav();
   }
 
   function openAuth(trigger) {
@@ -3490,19 +3597,47 @@
   }
 
   // === НАВИГАЦИЯ И МАРШРУТЫ ===
+  function syncBottomNav() {
+    const nav = $('bottom-nav');
+    if (!nav) return;
+    let activeKey = currentSection;
+    if (currentSection === 'fail') activeKey = 'failures';
+    if (currentSection === 'failures' && currentView === 'saved') activeKey = 'saved';
+    if (currentSection === 'updates') activeKey = 'menu';
+    nav.querySelectorAll('[data-bottom-nav]').forEach((btn) => {
+      const key = btn.dataset.bottomNav;
+      const active = key === activeKey;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+      if (key === 'menu') btn.setAttribute('aria-expanded', String($('sidebar').classList.contains('open')));
+    });
+    const fab = $('mobile-fab');
+    if (fab) fab.hidden = !canAddFailureHere();
+  }
+
+  function canAddFailureHere() {
+    return currentSection === 'home' || (currentSection === 'failures' && currentView !== 'saved');
+  }
+
   function showSection(section) {
     currentSection = section;
     document.body.dataset.section = section;
     const navAddBtn = $('nav-add-btn');
-    if (navAddBtn) navAddBtn.hidden = !(section === 'home' || section === 'failures');
+    if (navAddBtn) navAddBtn.hidden = !canAddFailureHere();
     document.querySelectorAll('.site-section').forEach((el) => { el.hidden = el.id !== `section-${section}`; });
     document.querySelectorAll('.sidebar-link[data-section]').forEach((link) => {
       const target = link.dataset.section === 'saved' ? 'failures' : link.dataset.section;
       const active = target === section && (link.dataset.section !== 'saved' || currentView === 'saved');
       link.classList.toggle('active', active && !(link.dataset.section === 'failures' && currentView === 'saved'));
     });
-    if (section !== 'fail') updatePageMeta(null);
+    if (section !== 'fail') {
+      if (activeDetailId && detailMode === 'modal' && !$('modal-overlay').hidden) closeDialog('modal-overlay', { restoreFocus: false });
+      else { activeDetailId = null; detailMode = null; }
+      syncSplitMode();
+      updatePageMeta(null);
+    }
     if (section === 'failures') renderCards();
+    syncBottomNav();
   }
 
   function switchSection(section, { push = true, view = null } = {}) {
@@ -3520,11 +3655,15 @@
   }
 
   function syncViewTabs() {
+    document.body.dataset.view = currentView;
+    const navAddBtn = $('nav-add-btn');
+    if (navAddBtn) navAddBtn.hidden = !canAddFailureHere();
     document.querySelectorAll('.view-tab').forEach((b) => {
       const active = b.dataset.view === currentView;
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', String(active));
     });
+    syncBottomNav();
   }
 
   function routeFromLocation() {
@@ -3559,14 +3698,16 @@
     if (window.innerWidth < 1024) $('sidebar-overlay').hidden = false;
     $('menu-toggle').setAttribute('aria-expanded', 'true');
     syncBodyLock();
+    syncBottomNav();
   }
 
   function closeSidebar() {
     const wasOpen = $('sidebar').classList.contains('open') && window.innerWidth < 1024;
-    if (wasOpen) $('sidebar').classList.remove('open');
+    $('sidebar').classList.remove('open');
     $('sidebar-overlay').hidden = true;
     $('menu-toggle').setAttribute('aria-expanded', 'false');
     syncBodyLock();
+    syncBottomNav();
   }
 
   // === ИНФО-МОДАЛКИ И ДОРОЖНАЯ КАРТА ===
@@ -3584,11 +3725,13 @@
   function openInfoModal(key, trigger) {
     const data = INFO_MODALS[key];
     if (!data) return;
+    closeSidebar();
     detailMode = null;
     activeDetailId = null;
     $('detail-modal-box').classList.add('is-info');
     $('modal-title').classList.remove('sr-only');
     $('modal-title').textContent = data.title;
+    $('detail-head-caption').textContent = '';
     $('modal-open-full').hidden = true;
     $('modal-content').innerHTML = `<p class="info-modal-text">${escapeHtml(data.content)}</p>`;
     openDialog('modal-overlay', trigger);
@@ -3802,7 +3945,7 @@
         const rootId = actionEl.dataset.rootId || actionEl.dataset.commentId;
         replyTarget = { id: rootId, author: actionEl.dataset.author || 'участнику' };
         refreshOpenDetail();
-        detailContainer()?.querySelector('[data-comment-input]')?.focus();
+        detailContainer()?.querySelector('[data-comment-input]')?.focus({ preventScroll: true });
         return;
       }
       if (action === 'cancel-reply') { replyTarget = null; refreshOpenDetail(); return; }
@@ -3830,13 +3973,35 @@
     document.addEventListener('click', handleGlobalClick);
 
     document.addEventListener('keydown', (e) => {
+      if (disposed) return;
       if (!$('photo-lightbox').hidden) {
         if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); return; }
         if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); return; }
         if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); return; }
       }
       const top = topDialog();
-      if (e.key === 'Tab' && top) {
+      const typingTarget = e.target instanceof Element && e.target.matches('input, textarea, select, [contenteditable="true"]');
+      if (!top && !typingTarget && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
+        e.preventDefault();
+        if (currentSection !== 'failures') switchSection('failures', { view: currentView === 'mine' ? 'all' : currentView });
+        const search = $('museum-search');
+        search.focus({ preventScroll: true });
+        search.select?.();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !top) {
+        e.preventDefault();
+        if (currentSection !== 'failures') switchSection('failures', { view: 'all' });
+        $('museum-search').focus({ preventScroll: true });
+        $('museum-search').select?.();
+        return;
+      }
+      if (e.key === 'Escape' && !top && e.target === $('museum-search')) {
+        if ($('museum-search').value || searchQuery || activeTag || currentFilter !== 'all') resetFilters();
+        $('museum-search').blur();
+        return;
+      }
+      if (e.key === 'Tab' && top && !(top.id === 'modal-overlay' && isSplitDetail())) {
         const items = focusableIn(top);
         if (items.length) {
           const first = items[0];
@@ -3867,6 +4032,26 @@
     document.addEventListener('submit', (e) => {
       if (e.target.matches('[data-comment-form]')) { e.preventDefault(); submitComment(e.target); }
       else if (e.target.id === 'job-offer-form') { e.preventDefault(); submitJobOffer(e.target); }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (disposed) return;
+      if (e.target.matches?.('[data-comment-input]')) {
+        autoGrowTextarea(e.target);
+        updateComposerState(e.target);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (disposed || !e.target.matches?.('[data-comment-input]')) return;
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      const sendWithEnter = e.ctrlKey || e.metaKey || Boolean(window.matchMedia?.('(pointer: fine)')?.matches);
+      if (!sendWithEnter) return;
+      e.preventDefault();
+      const form = e.target.closest('[data-comment-form]');
+      if (form && e.target.value.trim().length >= 2 && form.dataset.sending !== '1') {
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
     });
 
     document.addEventListener('change', (e) => {
@@ -3962,7 +4147,79 @@
 
     // Модалки
     $('modal-close').addEventListener('click', () => { $('modal-title').classList.add('sr-only'); closeDialog('modal-overlay'); });
+    $('modal-back-btn').addEventListener('click', () => { $('modal-title').classList.add('sr-only'); closeDialog('modal-overlay'); });
     $('modal-open-full').addEventListener('click', (e) => openFailurePage(e.currentTarget.dataset.id, { push: true }));
+    $('fail-page-share').addEventListener('click', (e) => { if (activeDetailId) openShare(activeDetailId, e.currentTarget); });
+
+    // Нижняя навигация и плавающая кнопка «＋» (только главная и музей)
+    $('bottom-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-bottom-nav]');
+      if (!btn) return;
+      const key = btn.dataset.bottomNav;
+      haptic(4);
+      if (key === 'menu') {
+        if ($('sidebar').classList.contains('open')) closeSidebar(); else openSidebar();
+        return;
+      }
+      closeSidebar();
+      const alreadyThere = (key === 'home' && currentSection === 'home')
+        || (key === 'failures' && currentSection === 'failures' && currentView === 'all')
+        || (key === 'saved' && currentSection === 'failures' && currentView === 'saved')
+        || (key === 'profile' && currentSection === 'profile' && !activeProfileLogin);
+      if (alreadyThere) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (key === 'home') switchSection('home');
+      else if (key === 'failures') switchSection('failures', { view: 'all' });
+      else if (key === 'saved') switchSection('saved');
+      else if (key === 'profile') openProfile(null);
+    });
+    $('mobile-fab').addEventListener('click', (e) => {
+      haptic(8);
+      openSubmitDialog({ trigger: e.currentTarget });
+    });
+
+    // Свайп вниз за шапку bottom-sheet на телефоне
+    let sheetDrag = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (disposed || window.innerWidth > 640 || e.button !== 0) return;
+      const head = e.target.closest?.('.modal-sticky-head');
+      if (!head || e.target.closest('button, a, input, textarea, select, label')) return;
+      const overlay = head.closest('.modal-overlay');
+      if (!overlay || ['modal-overlay', 'confirm-overlay'].includes(overlay.id)) return;
+      const sheet = head.closest('.modal');
+      if (!sheet || sheet.scrollTop > 4) return;
+      sheetDrag = { overlay, sheet, startY: e.clientY, dy: 0 };
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (disposed || !sheetDrag) return;
+      const dy = Math.max(0, e.clientY - sheetDrag.startY);
+      sheetDrag.dy = dy;
+      if (dy > 6) {
+        sheetDrag.sheet.classList.add('is-dragging');
+        sheetDrag.sheet.style.transform = `translateY(${Math.min(dy, 260)}px)`;
+      }
+    });
+    const finishSheetDrag = () => {
+      if (disposed || !sheetDrag) return;
+      const { overlay, sheet, dy } = sheetDrag;
+      sheetDrag = null;
+      sheet.classList.remove('is-dragging');
+      sheet.style.transform = '';
+      if (dy <= 90) return;
+      haptic(8);
+      if (overlay.id === 'submit-overlay') closeSubmitDialog();
+      else if (overlay.id === 'auth-overlay') { resumeAfterAuth = false; closeDialog('auth-overlay'); }
+      else closeDialog(overlay.id);
+    };
+    document.addEventListener('pointerup', finishSheetDrag);
+    document.addEventListener('pointercancel', finishSheetDrag);
+    window.addEventListener('resize', () => {
+      if (disposed) return;
+      syncBodyLock();
+      syncBottomNav();
+    });
     $('share-close').addEventListener('click', () => closeDialog('share-overlay'));
     $('share-copy-btn').addEventListener('click', async () => {
       const ok = await copyText($('share-url-input').value);

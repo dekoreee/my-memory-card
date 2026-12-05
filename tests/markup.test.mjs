@@ -77,4 +77,16 @@ test('клиентский код не обращается к localhost/127.0.0
   assert.ok(!/https?:\/\/(localhost|127\.0\.0\.1)/.test(js));
   assert.ok(!/https?:\/\/(localhost|127\.0\.0\.1)/.test(html));
   assert.ok(!/placeholder\s*=|\.placeholder\s*=|setAttribute\(['"]placeholder/i.test(js), 'JS не должен вставлять текст-подсказку внутрь полей ввода');
+  assert.ok(!/сколько это стоило/i.test(js), 'в мета-описании по умолчанию нет цены провала');
+});
+
+test('версии кэша статики синхронны в index.html и rules.html (v1.3.0)', async () => {
+  const index = await readFile(path.join(ROOT, 'index.html'), 'utf8');
+  const rules = await readFile(path.join(ROOT, 'rules.html'), 'utf8');
+  assert.match(index, /style\.css\?v=1\.3\.0/);
+  assert.match(index, /script\.js\?v=1\.3\.0/);
+  assert.match(rules, /style\.css\?v=1\.3\.0/);
+  for (const id of ['bottom-nav', 'mobile-fab', 'bottom-saved-count', 'bottom-nav-avatar', 'sidebar-saved-count', 'modal-back-btn', 'fail-page-share']) {
+    assert.ok(index.includes(`id="${id}"`), `в index.html есть #${id}`);
+  }
 });

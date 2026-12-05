@@ -943,3 +943,170 @@ test('аватары: облачная синхронизация при отс�
   assert.equal(document.querySelector('#nav-avatar img.avatar-img').getAttribute('src'), patches.at(-1).avatar_url);
   assert.equal(app.errors.length, 0);
 });
+
+test('Telegram UX на ПК: двухпанельный музей, чат-комментарии с Enter, мгновенный лайк и хоткеи поиска', async (t) => {
+  const app = await createApp();
+  t.after(() => app.close());
+  const { document, window } = app;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  window.matchMedia = (q) => ({ matches: q.includes('fine'), addEventListener() {}, removeEventListener() {} });
+  await registerUser(app, 'tg_reader');
+
+  document.querySelector('.sidebar-link[data-section="failures"]').click();
+  await tick();
+  const cards = [...document.querySelectorAll('#failures-grid .failure-card[data-card-id]')];
+  assert.ok(cards.length >= 2, 'в музее есть хотя бы две истории');
+
+  // 1. Открытие истории справа без блокировки прокрутки списка
+  cards[0].click();
+  await waitFor(() => !document.getElementById('modal-overlay').hidden);
+  const firstId = cards[0].dataset.cardId;
+  assert.equal(document.body.classList.contains('tg-split'), true, 'включён двухпанельный режим');
+  assert.equal(document.body.style.overflow, '', 'прокрутка списка не заблокирована');
+  assert.equal(cards[0].classList.contains('is-current'), true, 'выбранная карточка подсвечена');
+  assert.equal(document.getElementById('detail-head-caption').textContent.length > 0, true);
+
+  // 2. Клик по другой карточке меняет историю в правой колонке, не закрывая панель
+  const otherCard = document.querySelector(`#failures-grid .failure-card[data-card-id]:not([data-card-id="${firstId}"])`);
+  otherCard.click();
+  await waitFor(() => app.window.Krashtest.getState().activeDetailId === otherCard.dataset.cardId);
+  assert.equal(document.body.classList.contains('tg-split'), true);
+  assert.equal(otherCard.classList.contains('is-current'), true);
+
+  // 3. Чат-ввод: кнопка активируется от 2 символов, Enter отправляет, поле очищается
+  await waitFor(() => Boolean(document.querySelector('#modal-content [data-comment-input]')));
+  const box = document.getElementById('detail-modal-box');
+  box.scrollTop = 240;
+  const textarea = document.querySelector('#modal-content [data-comment-input]');
+  assert.equal(textarea.getAttribute('placeholder'), null, 'в поле ввода нет текста-подсказки');
+  assert.ok(textarea.closest('label'), 'у поля комментария есть внешняя подпись');
+  const sendBtn = document.querySelector('#modal-content [data-comment-send]');
+  assert.equal(sendBtn.disabled, true);
+  textarea.value = 'Супер разбор!';
+  textarea.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(sendBtn.disabled, false);
+  textarea.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await waitFor(() => Boolean([...document.querySelectorAll('#modal-content .comment-bubble')].find((b) => b.textContent.includes('Супер разбор!'))));
+  assert.equal(box.scrollTop, 240, 'прокрутка чтения не сбросилась после отправки');
+  const balanceAfterComment = window.Krashtest.getState().currentUser.balance;
+  assert.equal(balanceAfterComment, 100, 'комментарий бесплатный');
+
+  // 4. Мгновенный лайк комментария без перерисовки истории
+  const draftTextarea = document.querySelector('#modal-content [data-comment-input]');
+  draftTextarea.value = 'Черновик';
+  const likeBtn = [...document.querySelectorAll('#modal-content [data-action="like-comment"]')].at(-1);
+  likeBtn.click();
+  await tick();
+  assert.equal(document.querySelector('#modal-content [data-comment-input]').value, 'Черновик', 'черновик ввода сохранился');
+  assert.equal(box.scrollTop, 240, 'прокрутка сохранилась при лайке');
+
+  // 5. Закрытие по Esc снимает двухпанельный режим
+  document.activeElement?.blur?.();
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.equal(document.getElementById('modal-overlay').hidden, true);
+  assert.equal(document.body.classList.contains('tg-split'), false);
+
+  // 6. «/» и Ctrl+K фокусируют поиск, Esc очищает запрос и фильтр
+  document.querySelector('.sidebar-link[data-section="home"]').click();
+  await tick();
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+  await tick();
+  assert.equal(window.Krashtest.getState().currentSection, 'failures');
+  assert.equal(document.activeElement.id, 'museum-search');
+  const search = document.getElementById('museum-search');
+  search.value = 'несуществующий_запрос_xyz';
+  search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await tick(220);
+  assert.equal(document.getElementById('empty-search').hidden, false);
+  search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick(220);
+  assert.equal(search.value, '');
+  assert.ok(document.querySelectorAll('#failures-grid .failure-card').length >= 2, 'Esc вернул все карточки');
+  assert.equal(app.errors.length, 0);
+});
+
+test('Telegram UX на телефоне: нижние вкладки, FAB только на главной и в провалах, Ctrl+Enter в чате', async (t) => {
+  const app = await createApp();
+  t.after(() => app.close());
+  const { document, window } = app;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  window.matchMedia = (q) => ({ matches: q.includes('coarse'), addEventListener() {}, removeEventListener() {} });
+
+  const fab = document.getElementById('mobile-fab');
+  const activeTab = () => document.querySelector('#bottom-nav .bottom-nav-item.active')?.dataset.bottomNav;
+  assert.equal(fab.hidden, false, 'на главной видна круглая кнопка ＋');
+  assert.equal(activeTab(), 'home');
+
+  document.querySelector('[data-bottom-nav="failures"]').click();
+  await tick();
+  assert.equal(activeTab(), 'failures');
+  assert.equal(fab.hidden, false, 'в музее провалов видна кнопка ＋');
+
+  // Клик по карточке на телефоне открывает полноэкранное чтение без режима tg-split
+  document.querySelector('#failures-grid .failure-card[data-card-id]').click();
+  await tick();
+  assert.equal(document.body.classList.contains('tg-split'), false);
+  assert.equal(document.getElementById('modal-overlay').hidden, false);
+  document.getElementById('modal-back-btn').click();
+  await tick();
+  assert.equal(document.getElementById('modal-overlay').hidden, true);
+  assert.equal(window.Krashtest.getState().currentSection, 'failures', '«Назад» закрыл историю, а не покинул музей');
+
+  // FAB открывает чистую форму без красных ошибок
+  fab.click();
+  await tick();
+  assert.equal(document.getElementById('submit-overlay').hidden, false);
+  assert.equal(document.querySelectorAll('#submit-form .is-invalid, #submit-form .field-error:not([hidden])').length, 0);
+  document.getElementById('submit-close').click();
+  await tick();
+  if (!document.getElementById('confirm-overlay').hidden) document.getElementById('confirm-accept').click();
+  await tick();
+
+  // Избранное: FAB скрыт, счётчик синхронизирован
+  document.querySelector('[data-bottom-nav="saved"]').click();
+  await tick();
+  assert.equal(window.Krashtest.getState().currentView, 'saved');
+  assert.equal(activeTab(), 'saved');
+  assert.equal(fab.hidden, true, 'в избранном нет FAB добавления');
+  document.querySelector('[data-bottom-nav="failures"]').click();
+  await tick();
+  document.querySelector('#failures-grid [data-action="bookmark"]').click();
+  await tick();
+  assert.equal(document.getElementById('bottom-saved-count').textContent, '1');
+  assert.equal(document.getElementById('sidebar-saved-count').textContent, '1');
+
+  // Профиль: FAB скрыт, активна вкладка «Профиль»
+  document.querySelector('[data-bottom-nav="profile"]').click();
+  await tick();
+  assert.equal(activeTab(), 'profile');
+  assert.equal(fab.hidden, true, 'в профиле нет FAB');
+
+  // Меню «Ещё» открывает и закрывает боковую панель
+  document.querySelector('[data-bottom-nav="menu"]').click();
+  await tick();
+  assert.equal(document.getElementById('sidebar').classList.contains('open'), true);
+  assert.equal(document.querySelector('[data-bottom-nav="menu"]').getAttribute('aria-expanded'), 'true');
+  document.querySelector('[data-bottom-nav="menu"]').click();
+  await tick();
+  assert.equal(document.getElementById('sidebar').classList.contains('open'), false);
+
+  // На телефоне Enter — перенос строки, а Ctrl+Enter отправляет комментарий
+  await registerUser(app, 'mobile_user');
+  document.querySelector('[data-bottom-nav="failures"]').click();
+  await tick();
+  document.querySelector('#failures-grid .failure-card[data-card-id]').click();
+  await waitFor(() => Boolean(document.querySelector('#modal-content [data-comment-input]')));
+  const textarea = document.querySelector('#modal-content [data-comment-input]');
+  textarea.value = 'Первая строка';
+  textarea.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const enterEv = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  textarea.dispatchEvent(enterEv);
+  assert.equal(enterEv.defaultPrevented, false, 'обычный Enter на телефоне оставляет перенос строки');
+  textarea.value = 'Ответ с телефона';
+  textarea.dispatchEvent(new window.Event('input', { bubbles: true }));
+  textarea.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+  await waitFor(() => document.getElementById('modal-content').textContent.includes('Ответ с телефона'));
+  assert.ok(document.querySelector('#bottom-nav-avatar'), 'мини-аватар в нижней панели синхронизирован');
+  assert.equal(app.errors.length, 0);
+});
