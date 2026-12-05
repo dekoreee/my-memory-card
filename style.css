@@ -1342,11 +1342,6 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
   .bottom-nav-item.active { color: var(--accent); font-weight: 600; }
   .bottom-nav-item:active { transform: scale(0.93); background: var(--surface-2); }
   .bottom-nav-icon { position: relative; display: grid; place-items: center; width: 32px; height: 27px; }
-  .bottom-nav-badge {
-    position: absolute; top: -5px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px;
-    border-radius: 99px; background: var(--accent); color: #fff; border: 2px solid var(--surface);
-    font-size: 0.62rem; font-weight: 700; line-height: 13px; text-align: center;
-  }
   .bottom-nav-avatar { width: 24px; height: 24px; flex: 0 0 24px; font-size: 0.66rem; }
   .bottom-nav-avatar .avatar-emoji { font-size: 0.85rem; }
   .bottom-nav-item.active .bottom-nav-avatar { box-shadow: 0 0 0 2px var(--accent); }

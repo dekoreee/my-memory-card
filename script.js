@@ -955,22 +955,11 @@
     const saved = idx < 0;
     if (saved) list.push(key); else list.splice(idx, 1);
     storage.set(bookmarkStorageKey(), list);
-    updateSavedCount();
     showToast(saved ? 'Добавлено в избранное' : 'Убрано из избранного');
     if (saved) haptic(8);
     refreshOpenDetail();
     renderCards();
     return saved;
-  }
-
-  function updateSavedCount() {
-    const count = loadBookmarks().length;
-    for (const id of ['saved-count', 'bottom-saved-count', 'sidebar-saved-count']) {
-      const el = $(id);
-      if (!el) continue;
-      el.textContent = count;
-      el.hidden = count === 0;
-    }
   }
 
   async function likeFailure(id) {
@@ -1160,7 +1149,6 @@
     renderPopularTags(approved);
     renderTagFilterBar();
     updateStats(approved);
-    updateSavedCount();
 
     const authorLogins = toShow.filter((f) => !f.anonymous && f.userLogin && !isOwner(f)).map((f) => f.userLogin);
     if (authorLogins.length) {

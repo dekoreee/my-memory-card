@@ -586,7 +586,9 @@ test('избранное (вкладка «Избранные»), жалоба �
   assert.equal(bookmarkBtn.getAttribute('aria-label'), 'В избранное');
   bookmarkBtn.click();
   await tick();
-  assert.equal(document.getElementById('saved-count').textContent, '1');
+  for (const id of ['saved-count', 'sidebar-saved-count', 'bottom-saved-count']) {
+    assert.equal(document.getElementById(id), null, `цифрового счётчика #${id} нет`);
+  }
   assert.equal(document.querySelector('#failures-grid [data-action="bookmark"]').textContent.trim(), '⭐');
 
   savedTab.click();
@@ -1085,8 +1087,11 @@ test('Telegram UX на телефоне: нижние вкладки, FAB тол
   await tick();
   document.querySelector('#failures-grid [data-action="bookmark"]').click();
   await tick();
-  assert.equal(document.getElementById('bottom-saved-count').textContent, '1');
-  assert.equal(document.getElementById('sidebar-saved-count').textContent, '1');
+  assert.equal(document.getElementById('bottom-saved-count'), null);
+  assert.equal(document.getElementById('sidebar-saved-count'), null);
+  document.querySelector('[data-bottom-nav="saved"]').click();
+  await tick();
+  assert.equal(document.querySelectorAll('#failures-grid .failure-card').length, 1, 'история сохранилась в избранное без цифровых бейджей');
 
   // Профиль: FAB скрыт, активна вкладка «Профиль»
   document.querySelector('[data-bottom-nav="profile"]').click();
