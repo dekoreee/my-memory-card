@@ -1210,14 +1210,11 @@ test('вкладка «Друзья» под профилем: заявки, б�
   await waitFor(() => window.location.pathname === '/fail/local_friend_pub_1');
   assert.equal(document.getElementById('photo-lightbox').hidden, true);
 
-  // Возвращаемся в друзья и переключаем ленту на «Истории»
+  // Возвращаемся в друзья: переключателя «Фото / Истории» нет, сразу сетка фото
   document.querySelector('.sidebar-link[data-section="friends"]').click();
   await tick();
-  document.querySelector('[data-friends-feed="stories"]').click();
-  await tick();
-  const storyCards = document.querySelectorAll('#friends-feed .failure-card[data-card-id]');
-  assert.equal(storyCards.length, 1);
-  assert.equal(storyCards[0].dataset.cardId, 'local_friend_pub_1');
+  assert.equal(document.querySelector('[data-friends-feed]'), null, 'кнопки «Фото» и «Истории» удалены');
+  assert.equal(document.querySelectorAll('#friends-feed .friend-photo-tile').length, 1);
   assert.equal(app.errors.length, 0);
 });
 

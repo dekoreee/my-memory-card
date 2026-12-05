@@ -3570,7 +3570,6 @@
   }
 
   let friendsLoadSeq = 0;
-  let friendsFeedMode = 'photos';
 
   function pluralRu(n, one, few, many) {
     const mod10 = n % 10;
@@ -3592,7 +3591,6 @@
     const { accepted, incoming, outgoing } = getFriendRelations();
     const approved = publicApprovedFailures();
     const byLogin = new Map();
-    const storiesWithPhotos = [];
     const photoTiles = [];
     for (const { login, record } of accepted) {
       const stories = approved
@@ -3602,16 +3600,14 @@
       for (const f of stories) {
         photosCount += f.photos.length;
         if (!f.photos.length) continue;
-        storiesWithPhotos.push(f);
         f.photos.forEach((src, index) => photoTiles.push({ f, src, index, ts: dateValue(f) }));
       }
       const lastTs = stories.length ? dateValue(stories[0]) : 0;
       byLogin.set(login, { login, record, stories, photosCount, lastTs });
     }
     const friends = [...byLogin.values()].sort((a, b) => b.lastTs - a.lastTs || a.login.localeCompare(b.login, 'ru'));
-    storiesWithPhotos.sort((a, b) => dateValue(b) - dateValue(a));
     photoTiles.sort((a, b) => b.ts - a.ts);
-    return { friends, incoming, outgoing, storiesWithPhotos, photoTiles };
+    return { friends, incoming, outgoing, photoTiles };
   }
 
   function renderFriendsPage() {
@@ -3627,7 +3623,7 @@
     guest.hidden = true;
     body.hidden = false;
 
-    const { friends, incoming, outgoing, storiesWithPhotos, photoTiles } = getFriendFeedData();
+    const { friends, incoming, outgoing, photoTiles } = getFriendFeedData();
     syncFriendsBadge();
 
     $('friends-requests-panel').hidden = incoming.length === 0;
@@ -3664,19 +3660,9 @@
       }).join('');
     }
 
-    document.querySelectorAll('[data-friends-feed]').forEach((tab) => {
-      const active = tab.dataset.friendsFeed === friendsFeedMode;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', String(active));
-    });
-
     const feed = $('friends-feed');
     if (!friends.length) {
       feed.innerHTML = `<div class="friends-empty"><span>Здесь появятся свежие фотографии из опубликованных историй ваших друзей.</span></div>`;
-    } else if (friendsFeedMode === 'stories') {
-      feed.innerHTML = storiesWithPhotos.length
-        ? `<div class="failures-grid friends-stories-grid">${storiesWithPhotos.map((f) => failureCardHtml(f)).join('')}</div>`
-        : `<div class="friends-empty"><span>У друзей пока нет опубликованных историй с фотографиями.</span></div>`;
     } else {
       feed.innerHTML = photoTiles.length
         ? `<div class="friends-photo-grid">${photoTiles.map(({ f, src, index, ts }) => {
@@ -4100,13 +4086,6 @@
 
     const shareBtn = target.closest('[data-share-action]');
     if (shareBtn) { shareAction(shareBtn.dataset.shareAction); return; }
-
-    const friendsFeedTab = target.closest('[data-friends-feed]');
-    if (friendsFeedTab) {
-      friendsFeedMode = friendsFeedTab.dataset.friendsFeed === 'stories' ? 'stories' : 'photos';
-      renderFriendsPage();
-      return;
-    }
 
     const roadmapBtn = target.closest('[data-roadmap-vote]');
     if (roadmapBtn) { voteRoadmap(roadmapBtn.dataset.roadmapVote); return; }

@@ -1486,8 +1486,6 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
 
 .friends-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .friends-section-head .panel-title { margin-bottom: 0; }
-.friends-feed-tabs { width: auto; padding: 3px; }
-.friends-feed-tabs .view-tab { padding: 6px 14px; font-size: 0.82rem; }
 
 .friends-list { display: grid; gap: 4px; margin: 0 -8px; }
 .friend-row {
@@ -1529,7 +1527,6 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
 .friend-photo-caption { min-width: 0; display: grid; line-height: 1.25; }
 .friend-photo-caption strong { font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend-photo-caption span { font-size: 0.68rem; color: rgba(255, 255, 255, 0.75); }
-.friends-stories-grid { margin-top: 4px; }
 
 /* Подпись и переход к разбору в полноэкранном фото */
 .lightbox-caption-wrap {
@@ -1553,9 +1550,6 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
   .friends-header-actions .btn { flex: 1; justify-content: center; min-height: 40px; }
   .friends-add-panel .inline-form { flex-direction: column; align-items: stretch; }
   .friends-add-panel .inline-form .btn { width: 100%; justify-content: center; min-height: 44px; }
-  .friends-feed-head { align-items: flex-start; flex-direction: column; gap: 10px; }
-  .friends-feed-tabs { width: 100%; }
-  .friends-feed-tabs .view-tab { flex: 1; justify-content: center; }
   .friends-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .friend-row-activity { display: none; }
   .friend-avatar { width: 42px; height: 42px; flex-basis: 42px; }
