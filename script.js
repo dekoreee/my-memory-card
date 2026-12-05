@@ -2887,7 +2887,6 @@
     guest.hidden = true;
     body.hidden = false;
     $('profile-own-only').hidden = isOther;
-    $('profile-friends-own').hidden = isOther;
     $('profile-public-view').hidden = !isOther;
     $('profile-logout').hidden = isOther || !currentUser;
     $('profile-copy-link').hidden = isOther;
@@ -3003,7 +3002,8 @@
       $('profile-status').textContent = '';
       renderAuthorAnalytics(userStories);
       $('profile-stories-panel').hidden = true;
-      await loadIncomingRequests();
+      syncFriendsBadge();
+      if (remoteOnline) refreshFriendCache().then((changed) => { if (changed && !disposed) syncFriendsBadge(); });
     } else {
       $('profile-bio-view').textContent = userData.bio || 'Участник пока не добавил описание.';
       renderCareerView(mergedCareer);
@@ -3552,24 +3552,6 @@
     </div>`;
   }
 
-  async function loadIncomingRequests() {
-    const box = $('friend-incoming');
-    if (!box || !currentUser) { syncFriendsBadge(); return; }
-    await refreshFriendCache();
-    const { incoming } = getFriendRelations();
-    syncFriendsBadge();
-
-    if (!incoming.length) {
-      box.innerHTML = `<div class="friends-empty">
-        <span>Пока новых заявок нет — отправьте другу ссылку на профиль, и он добавит вас в один клик.</span>
-        <button type="button" class="btn btn-outline btn-sm" data-action="copy-profile-link">↗ Скопировать ссылку на профиль</button>
-      </div>`;
-      return;
-    }
-    await ensureProfilesForLogins(incoming.map((r) => r.user_login));
-    box.innerHTML = incoming.map(incomingRequestItemHtml).join('');
-  }
-
   let friendsLoadSeq = 0;
 
   function pluralRu(n, one, few, many) {
@@ -3896,6 +3878,7 @@
     $('menu-toggle').setAttribute('aria-expanded', 'true');
     syncBodyLock();
     syncBottomNav();
+    if (currentUser && remoteOnline) refreshFriendCache().then((changed) => { if (changed && !disposed) syncFriendsBadge(); });
   }
 
   function closeSidebar() {
@@ -4495,14 +4478,6 @@
     $('profile-copy-link').addEventListener('click', copyProfileLinkAction);
     $('profile-save').addEventListener('click', saveProfile);
     $('profile-bio').addEventListener('input', (e) => { $('profile-counter').textContent = formatNumber(e.target.value.length); });
-    $('friend-send-btn').addEventListener('click', async () => {
-      const input = $('friend-login-input');
-      const ok = await sendFriendRequest(input.value);
-      $('friend-send-status').classList.toggle('is-error', !ok);
-      $('friend-send-status').textContent = ok ? 'Заявка отправлена ✓' : '';
-      if (ok) input.value = '';
-    });
-    $('friend-login-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('friend-send-btn').click(); } });
     $('friends-send-btn').addEventListener('click', async () => {
       const input = $('friends-login-input');
       const status = $('friends-send-status');
@@ -4550,6 +4525,7 @@
     initCanvas();
 
     await Promise.allSettled([fetchRemote(), fetchStats(), refreshFriendCache()]);
+    syncFriendsBadge();
     dataReady = true;
     renderCards();
     if (currentSection === 'profile') loadProfile(activeProfileLogin);

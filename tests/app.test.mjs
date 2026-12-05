@@ -553,8 +553,13 @@ test('профиль: копирование логина, закрытые до
   assert.ok(document.getElementById('profile-verified'), 'настройка верификации в профиле');
   assert.match(document.getElementById('achievements-hint').textContent, /Появится после первого/);
   assert.equal(document.querySelectorAll('.achievement.is-locked').length, 3);
-  assert.match(document.getElementById('friend-incoming').textContent, /ссылку на профиль/);
-  assert.ok(document.querySelector('#friend-incoming [data-action="copy-profile-link"]'));
+  for (const id of ['profile-friends-own', 'friend-incoming', 'friend-login-input', 'friend-send-btn']) {
+    assert.equal(document.getElementById(id), null, `в «Моём профиле» больше нет #${id}`);
+  }
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await tick();
+  assert.match(document.getElementById('friends-list').textContent, /ссылку на свой профиль/);
+  assert.ok(document.querySelector('#friends-list [data-action="copy-profile-link"]'));
 
   document.getElementById('profile-copy-login').click();
   await tick();
@@ -632,22 +637,24 @@ test('друзья: заявка по ссылке на профиль и при
   await clickLogout(document, 'profile-logout');
 
   await registerUser(app, 'bob_dev');
-  document.querySelector('.sidebar-link[data-section="profile"]').click();
-  await waitFor(() => !document.getElementById('profile-body').hidden && document.getElementById('profile-login').textContent === 'bob_dev');
-  fill(document, 'friend-login-input', `${origin}/u/alice_dev`);
-  document.getElementById('friend-send-btn').click();
-  await waitFor(() => document.getElementById('friend-send-status').textContent.includes('отправлена'));
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => !document.getElementById('friends-body').hidden);
+  fill(document, 'friends-login-input', `${origin}/u/alice_dev`);
+  document.getElementById('friends-send-btn').click();
+  await waitFor(() => document.getElementById('friends-send-status').textContent.includes('отправлена'));
 
-  await clickLogout(document, 'profile-logout');
+  await clickLogout(document, 'sidebar-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'alice_dev');
   fill(document, 'auth-password', 'secret1');
   document.getElementById('auth-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await waitFor(() => window.Krashtest.getState().currentUser?.login === 'alice_dev');
 
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
+  document.querySelector('#friends-incoming-list [data-action="accept-friend"]').click();
+  await waitFor(() => document.getElementById('friends-count').textContent === '1');
   document.querySelector('.sidebar-link[data-section="profile"]').click();
-  await waitFor(() => Boolean(document.querySelector('#friend-incoming [data-action="accept-friend"]')));
-  document.querySelector('#friend-incoming [data-action="accept-friend"]').click();
   await waitFor(() => document.getElementById('profile-friends').textContent === '1');
 });
 
@@ -846,14 +853,11 @@ test('аватары: эмодзи, кроп фото 256×256, сохранен
   await clickLogout(document, 'profile-logout');
 
   await registerUser(app, 'viewer_user');
-  document.getElementById('nav-profile-btn').click();
-  await waitFor(() => !document.getElementById('profile-body').hidden);
-  fill(document, 'friend-login-input', 'ava_user');
-  document.getElementById('friend-send-btn').click();
-  await waitFor(() => document.getElementById('friend-send-status').textContent.includes('отправлена'));
-
-  // Чужой профиль по прямой ссылке: аватар виден, редактирование скрыто
-  document.querySelector('#friend-incoming [data-action="copy-profile-link"]');
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => !document.getElementById('friends-body').hidden);
+  fill(document, 'friends-login-input', 'ava_user');
+  document.getElementById('friends-send-btn').click();
+  await waitFor(() => document.getElementById('friends-send-status').textContent.includes('отправлена'));
   window.history.pushState({}, '', '/u/ava_user');
   window.dispatchEvent(new window.PopStateEvent('popstate'));
   await waitFor(() => document.getElementById('profile-login').textContent === 'ava_user');
@@ -863,18 +867,20 @@ test('аватары: эмодзи, кроп фото 256×256, сохранен
   assert.equal(document.getElementById('profile-avatar-badge').hidden, true);
   assert.equal(document.getElementById('profile-avatar').disabled, true);
 
-  // Возвращаемся за ava_user: заявка от viewer_user и сброс аватара к инициалам
-  await clickLogout(document, 'profile-logout');
+  // Возвращаемся за ava_user: заявка видна в «Друзьях», затем сброс аватара в профиле
+  await clickLogout(document, 'sidebar-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'ava_user');
   fill(document, 'auth-password', 'secret1');
   document.getElementById('auth-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await waitFor(() => window.Krashtest.getState().currentUser?.login === 'ava_user');
-  document.getElementById('nav-profile-btn').click();
   await waitFor(() => document.querySelector('#nav-avatar .avatar-emoji')?.textContent === '🐙');
-  await waitFor(() => Boolean(document.querySelector('#friend-incoming [data-action="accept-friend"]')));
-  assert.equal(document.querySelector('#friend-incoming .mini-avatar').textContent.trim(), 'VU', 'инициалы у друга без аватара');
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => Boolean(document.querySelector('#friends-incoming-list [data-action="accept-friend"]')));
+  assert.equal(document.querySelector('#friends-incoming-list .mini-avatar').textContent.trim(), 'VU', 'инициалы у друга без аватара');
 
+  document.getElementById('nav-profile-btn').click();
+  await waitFor(() => !document.getElementById('profile-body').hidden);
   document.getElementById('profile-edit-avatar-btn').click();
   document.getElementById('avatar-remove-btn').click();
   await waitFor(() => !document.querySelector('#nav-avatar .avatar-emoji'));
