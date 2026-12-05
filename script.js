@@ -2198,7 +2198,8 @@
   }
 
   // === ФОРМА ДОБАВЛЕНИЯ: 2 ШАГА, ВАЛИДАЦИЯ, ЧЕРНОВИК ===
-  const FIELD_MIN = { title: 8, context: 20, decision: 15, outcome: 10, lesson: 10 };
+  // Минимальной длины нет — достаточно непустого поля любой длины
+  const FIELD_MIN = { title: 1, context: 1, decision: 1, outcome: 1, lesson: 1 };
   const touchedFields = new Set();
 
   function fieldInput(name) {
@@ -2717,6 +2718,8 @@
     }
     renderRoadmapVotes();
     syncBottomNav();
+    syncFriendsBadge();
+    if (currentSection === 'friends') loadFriendsPage();
   }
 
   function openAuth(trigger) {
@@ -2835,6 +2838,7 @@
     if (formTouched && !editingId && !isFormEmpty()) saveDraft({ silent: true });
     avatarSaveSeq++;
     currentUser = null;
+    friendRemoteCache = [];
     storage.remove(KEYS.user);
     closeDialog('avatar-overlay', { restoreFocus: false });
     updateAuthUI();
@@ -2844,6 +2848,7 @@
       if (activeProfileLogin) loadProfile(activeProfileLogin);
       else loadProfile();
     }
+    if (currentSection === 'friends') renderFriendsPage();
     refreshOpenDetail();
     showToast('Вы вышли из аккаунта');
   }
@@ -3250,7 +3255,9 @@
     localList.push(record);
     storage.set(KEYS.localFriends, localList);
     showToast(`Заявка в друзья отправлена: ${targetLogin}`);
+    syncFriendsBadge();
     if (currentSection === 'profile') loadProfile(activeProfileLogin);
+    if (currentSection === 'friends') loadFriendsPage();
     refreshOpenDetail();
     return true;
   }
@@ -3488,20 +3495,61 @@
     }
   }
 
+  function getFriendRelations() {
+    const empty = { accepted: [], incoming: [], outgoing: [] };
+    if (!currentUser?.login) return empty;
+    const me = currentUser.login;
+    const all = [...friendRemoteCache, ...(storage.get(KEYS.localFriends, []) || [])];
+    const accepted = new Map();
+    const incoming = new Map();
+    const outgoing = new Map();
+    for (const r of all) {
+      if (!r || !r.user_login || !r.friend_login) continue;
+      if (r.status === 'accepted') {
+        if (r.user_login === me && r.friend_login !== me) accepted.set(r.friend_login, r);
+        else if (r.friend_login === me && r.user_login !== me) accepted.set(r.user_login, r);
+      }
+    }
+    for (const r of all) {
+      if (!r || r.status !== 'pending') continue;
+      if (r.friend_login === me && r.user_login !== me && !accepted.has(r.user_login)) incoming.set(r.user_login, r);
+      else if (r.user_login === me && r.friend_login !== me && !accepted.has(r.friend_login)) outgoing.set(r.friend_login, r);
+    }
+    return {
+      accepted: [...accepted.entries()].map(([login, r]) => ({ login, record: r })),
+      incoming: [...incoming.values()],
+      outgoing: [...outgoing.values()],
+    };
+  }
+
+  function syncFriendsBadge() {
+    const badge = $('sidebar-friends-badge');
+    if (!badge) return;
+    const count = currentUser ? getFriendRelations().incoming.length : 0;
+    badge.textContent = count;
+    badge.hidden = count === 0;
+  }
+
+  function friendPerson(login) {
+    const p = publicProfiles[login] || {};
+    const name = p.displayName || p.display_name || p.name || login;
+    return { ...p, login, name };
+  }
+
+  function incomingRequestItemHtml(r) {
+    return `<div class="incoming-request">
+      <button type="button" class="incoming-request-person" data-action="open-profile" data-login="${escapeHtml(r.user_login)}">${avatarHtml(friendPerson(r.user_login), 'mini-avatar')}<span>${escapeHtml(friendPerson(r.user_login).name)}</span></button>
+      <button type="button" class="btn btn-primary btn-sm" data-action="accept-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Принять</button>
+      <button type="button" class="btn btn-outline btn-sm" data-action="decline-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Отклонить</button>
+    </div>`;
+  }
+
   async function loadIncomingRequests() {
     const box = $('friend-incoming');
-    if (!box || !currentUser) return;
+    if (!box || !currentUser) { syncFriendsBadge(); return; }
     await refreshFriendCache();
-    const local = storage.get(KEYS.localFriends, []) || [];
-    const all = [...friendRemoteCache, ...local];
-    const seen = new Set();
-    const incoming = all.filter((r) => {
-      if (r.friend_login !== currentUser.login || r.status !== 'pending') return false;
-      const key = `${r.user_login}->${r.friend_login}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    const { incoming } = getFriendRelations();
+    syncFriendsBadge();
 
     if (!incoming.length) {
       box.innerHTML = `<div class="friends-empty">
@@ -3511,11 +3559,148 @@
       return;
     }
     await ensureProfilesForLogins(incoming.map((r) => r.user_login));
-    box.innerHTML = incoming.map((r) => `<div class="incoming-request">
-      <span style="display:inline-flex;align-items:center;gap:8px;margin-right:auto">${avatarHtml({ name: r.user_login, login: r.user_login, ...(publicProfiles[r.user_login] || {}) }, 'mini-avatar')}${escapeHtml(r.user_login)}</span>
-      <button type="button" class="btn btn-primary btn-sm" data-action="accept-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Принять</button>
-      <button type="button" class="btn btn-outline btn-sm" data-action="decline-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Отклонить</button>
-    </div>`).join('');
+    box.innerHTML = incoming.map(incomingRequestItemHtml).join('');
+  }
+
+  let friendsLoadSeq = 0;
+  let friendsFeedMode = 'photos';
+
+  function pluralRu(n, one, few, many) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    const word = mod10 === 1 && mod100 !== 11 ? one : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many);
+    return `${n} ${word}`;
+  }
+
+  function formatFriendActivity(ts) {
+    if (!ts) return 'пока без публикаций';
+    const diff = Date.now() - ts;
+    if (diff >= 0 && diff < 86400000 && new Date(ts).toDateString() === new Date().toDateString()) return 'новое сегодня';
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+    if (new Date(ts).toDateString() === yesterday.toDateString()) return 'новое вчера';
+    return `обновлено ${formatDateShort(new Date(ts).toISOString()) || formatDate(new Date(ts).toISOString())}`;
+  }
+
+  function getFriendFeedData() {
+    const { accepted, incoming, outgoing } = getFriendRelations();
+    const approved = publicApprovedFailures();
+    const byLogin = new Map();
+    const storiesWithPhotos = [];
+    const photoTiles = [];
+    for (const { login, record } of accepted) {
+      const stories = approved
+        .filter((f) => !f.anonymous && f.userLogin === login)
+        .sort((a, b) => dateValue(b) - dateValue(a));
+      let photosCount = 0;
+      for (const f of stories) {
+        photosCount += f.photos.length;
+        if (!f.photos.length) continue;
+        storiesWithPhotos.push(f);
+        f.photos.forEach((src, index) => photoTiles.push({ f, src, index, ts: dateValue(f) }));
+      }
+      const lastTs = stories.length ? dateValue(stories[0]) : 0;
+      byLogin.set(login, { login, record, stories, photosCount, lastTs });
+    }
+    const friends = [...byLogin.values()].sort((a, b) => b.lastTs - a.lastTs || a.login.localeCompare(b.login, 'ru'));
+    storiesWithPhotos.sort((a, b) => dateValue(b) - dateValue(a));
+    photoTiles.sort((a, b) => b.ts - a.ts);
+    return { friends, incoming, outgoing, storiesWithPhotos, photoTiles };
+  }
+
+  function renderFriendsPage() {
+    const guest = $('friends-guest');
+    const body = $('friends-body');
+    if (!guest || !body) return;
+    if (!currentUser) {
+      guest.hidden = false;
+      body.hidden = true;
+      syncFriendsBadge();
+      return;
+    }
+    guest.hidden = true;
+    body.hidden = false;
+
+    const { friends, incoming, outgoing, storiesWithPhotos, photoTiles } = getFriendFeedData();
+    syncFriendsBadge();
+
+    $('friends-requests-panel').hidden = incoming.length === 0;
+    $('friends-incoming-count').textContent = incoming.length;
+    $('friends-incoming-list').innerHTML = incoming.map(incomingRequestItemHtml).join('');
+
+    $('friends-outgoing-list').innerHTML = outgoing.length
+      ? `<span class="friends-outgoing-label">Ожидают ответа:</span>${outgoing.map((r) => `<button type="button" class="friend-pending-chip" data-action="open-profile" data-login="${escapeHtml(r.friend_login)}">⏳ ${escapeHtml(friendPerson(r.friend_login).name)}</button>`).join('')}`
+      : '';
+
+    $('friends-count').textContent = friends.length;
+    if (!friends.length) {
+      $('friends-list').innerHTML = `<div class="friends-empty">
+        <span>Пока список пуст. Вставьте логин друга выше или отправьте ему ссылку на свой профиль — после взаимного добавления здесь появятся его фото и разборы.</span>
+        <button type="button" class="btn btn-outline btn-sm" data-action="copy-profile-link">↗ Скопировать ссылку на профиль</button>
+      </div>`;
+    } else {
+      $('friends-list').innerHTML = friends.map((fr) => {
+        const person = friendPerson(fr.login);
+        const stats = [
+          fr.stories.length ? pluralRu(fr.stories.length, 'история', 'истории', 'историй') : 'без историй',
+          fr.photosCount ? `${fr.photosCount} фото` : '',
+        ].filter(Boolean).join(' · ');
+        const hasNew = fr.lastTs && Date.now() - fr.lastTs < 3 * 86400000;
+        return `<button type="button" class="friend-row" data-action="open-profile" data-login="${escapeHtml(fr.login)}" data-friend-login="${escapeHtml(fr.login)}">
+          ${avatarHtml(person, 'avatar friend-avatar')}
+          <span class="friend-row-text">
+            <span class="friend-row-name">${escapeHtml(person.name)}${hasNew ? '<span class="friend-online-dot" title="Недавняя публикация" aria-label="Недавняя публикация"></span>' : ''}</span>
+            <span class="friend-row-sub">@${escapeHtml(fr.login)} · ${escapeHtml(stats)}</span>
+          </span>
+          <span class="friend-row-activity${hasNew ? ' is-fresh' : ''}">${escapeHtml(formatFriendActivity(fr.lastTs))}</span>
+          <span class="friend-row-arrow" aria-hidden="true">›</span>
+        </button>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('[data-friends-feed]').forEach((tab) => {
+      const active = tab.dataset.friendsFeed === friendsFeedMode;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+
+    const feed = $('friends-feed');
+    if (!friends.length) {
+      feed.innerHTML = `<div class="friends-empty"><span>Здесь появятся свежие фотографии из опубликованных историй ваших друзей.</span></div>`;
+    } else if (friendsFeedMode === 'stories') {
+      feed.innerHTML = storiesWithPhotos.length
+        ? `<div class="failures-grid friends-stories-grid">${storiesWithPhotos.map((f) => failureCardHtml(f)).join('')}</div>`
+        : `<div class="friends-empty"><span>У друзей пока нет опубликованных историй с фотографиями.</span></div>`;
+    } else {
+      feed.innerHTML = photoTiles.length
+        ? `<div class="friends-photo-grid">${photoTiles.map(({ f, src, index, ts }) => {
+          const person = friendPerson(f.userLogin);
+          return `<button type="button" class="friend-photo-tile" data-action="photo" data-id="${escapeHtml(f.id)}" data-index="${index}" aria-label="Фото от ${escapeHtml(person.name)}: ${escapeHtml(f.title)}">
+            <img src="${escapeHtml(src)}" alt="${escapeHtml(f.title)}" loading="lazy">
+            <span class="friend-photo-overlay">
+              ${avatarHtml(person, 'mini-avatar friend-photo-avatar')}
+              <span class="friend-photo-caption"><strong>${escapeHtml(person.name)}</strong><span>${escapeHtml(ts ? (formatCommentTime(new Date(ts).toISOString()) || '') : '')}</span></span>
+            </span>
+          </button>`;
+        }).join('')}</div>`
+        : `<div class="friends-empty"><span>Друзья уже в списке, но пока не добавили ни одного фото к своим опубликованным историям.</span></div>`;
+    }
+  }
+
+  async function loadFriendsPage() {
+    const seq = ++friendsLoadSeq;
+    renderFriendsPage();
+    if (!currentUser) return;
+    await refreshFriendCache();
+    if (disposed || seq !== friendsLoadSeq) return;
+    const { accepted, incoming, outgoing } = getFriendRelations();
+    const logins = [
+      ...accepted.map((x) => x.login),
+      ...incoming.map((r) => r.user_login),
+      ...outgoing.map((r) => r.friend_login),
+    ];
+    await ensureProfilesForLogins(logins);
+    if (disposed || seq !== friendsLoadSeq || currentSection !== 'friends') return;
+    renderFriendsPage();
   }
 
   async function respondFriendRequest(requestId, accept, otherLogin) {
@@ -3535,7 +3720,10 @@
       : localList.filter((r) => String(r.id) !== id && !(r.user_login === otherLogin && r.friend_login === currentUser?.login));
     storage.set(KEYS.localFriends, updated);
     showToast(accept ? 'Заявка принята — теперь вы друзья!' : 'Заявка отклонена');
+    if (accept) haptic(8);
+    syncFriendsBadge();
     if (currentSection === 'profile') loadProfile(activeProfileLogin);
+    if (currentSection === 'friends') loadFriendsPage();
     refreshOpenDetail();
   }
 
@@ -3568,7 +3756,7 @@
     const f = findFailure(failureId);
     const list = f?.photos?.length ? f.photos : (failureId === 'preview' ? photos : []);
     if (!list.length) return;
-    lightboxState = { photos: list, index: Math.max(0, Math.min(Number(index) || 0, list.length - 1)) };
+    lightboxState = { photos: list, index: Math.max(0, Math.min(Number(index) || 0, list.length - 1)), failureId: f ? f.id : null };
     renderLightbox();
     $('photo-lightbox').hidden = false;
     syncBodyLock();
@@ -3576,11 +3764,24 @@
   }
 
   function renderLightbox() {
-    const { photos: list, index } = lightboxState;
+    const { photos: list, index, failureId } = lightboxState;
     $('lightbox-img').src = list[index];
     $('lightbox-caption').textContent = list.length > 1 ? `${index + 1} / ${list.length}` : '';
     $('lightbox-prev').hidden = list.length < 2;
     $('lightbox-next').hidden = list.length < 2;
+    const f = failureId ? findFailure(failureId) : null;
+    const meta = $('lightbox-meta');
+    const openBtn = $('lightbox-open-story');
+    if (f) {
+      const author = getAuthorInfo(f);
+      meta.textContent = `${author.hidden ? 'Анонимно' : author.name}${f.createdAt ? ` · ${formatCommentTime(f.createdAt) || formatDateShort(f.createdAt) || ''}` : ''}`;
+      openBtn.textContent = `${f.title} →`;
+      openBtn.title = 'Открыть полный разбор истории';
+      openBtn.hidden = false;
+    } else {
+      meta.textContent = '';
+      openBtn.hidden = true;
+    }
   }
 
   function stepLightbox(delta) {
@@ -3603,7 +3804,7 @@
     let activeKey = currentSection;
     if (currentSection === 'fail') activeKey = 'failures';
     if (currentSection === 'failures' && currentView === 'saved') activeKey = 'saved';
-    if (currentSection === 'updates') activeKey = 'menu';
+    if (currentSection === 'updates' || currentSection === 'friends') activeKey = 'menu';
     nav.querySelectorAll('[data-bottom-nav]').forEach((btn) => {
       const key = btn.dataset.bottomNav;
       const active = key === activeKey;
@@ -3637,6 +3838,7 @@
       updatePageMeta(null);
     }
     if (section === 'failures') renderCards();
+    if (section === 'friends') loadFriendsPage();
     syncBottomNav();
   }
 
@@ -3647,7 +3849,7 @@
     if (!view && section === 'failures' && currentSection !== 'failures') view = 'all';
     if (view) { currentView = view; visibleCount = PAGE_SIZE; syncViewTabs(); }
     if (section === 'profile') { openProfile(null, { push }); return; }
-    const pathBySection = { home: '', failures: 'gallery', updates: 'updates' };
+    const pathBySection = { home: '', failures: 'gallery', updates: 'updates', friends: 'friends' };
     const urlKey = requested === 'saved' ? 'saved' : (pathBySection[section] ?? section);
     showSection(section);
     if (push) pushUrl(urlKey);
@@ -3680,6 +3882,7 @@
     if (path === 'updates' || hash === 'updates') { switchSection('updates', { push: false }); return; }
     if (path === 'gallery' || hash === 'gallery') { switchSection('failures', { push: false }); return; }
     if (path === 'saved' || hash === 'saved') { switchSection('saved', { push: false }); return; }
+    if (path === 'friends' || hash === 'friends') { switchSection('friends', { push: false }); return; }
     if (hash === 'submit') {
       switchSection('home', { push: false });
       openSubmitDialog();
@@ -3891,6 +4094,13 @@
     const shareBtn = target.closest('[data-share-action]');
     if (shareBtn) { shareAction(shareBtn.dataset.shareAction); return; }
 
+    const friendsFeedTab = target.closest('[data-friends-feed]');
+    if (friendsFeedTab) {
+      friendsFeedMode = friendsFeedTab.dataset.friendsFeed === 'stories' ? 'stories' : 'photos';
+      renderFriendsPage();
+      return;
+    }
+
     const roadmapBtn = target.closest('[data-roadmap-vote]');
     if (roadmapBtn) { voteRoadmap(roadmapBtn.dataset.roadmapVote); return; }
 
@@ -3911,6 +4121,13 @@
       }
       if (action === 'filter-tag') { setFilterTag(actionEl.dataset.tag); return; }
       if (action === 'open-profile') { openProfile(actionEl.dataset.login); return; }
+      if (action === 'open-own-profile') { openProfile(null); return; }
+      if (action === 'open-friends') { switchSection('friends'); return; }
+      if (action === 'focus-add-friend') {
+        $('friends-add-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        $('friends-login-input').focus({ preventScroll: true });
+        return;
+      }
       if (action === 'edit-avatar') { if (!actionEl.disabled) openAvatarDialog(actionEl); return; }
       if (action === 'photo') { e.stopPropagation(); openLightbox(id, Number(actionEl.dataset.index)); return; }
       if (action === 'remove-photo') {
@@ -4113,7 +4330,7 @@
       scheduleDraftSave();
     });
     $('submit-form').addEventListener('change', (e) => {
-      if (e.target.id === 'failure-category') { touchedFields.add('category'); validateField('category', { showError: true }); }
+      if (e.target.id === 'failure-category') validateField('category', { showError: $('submit-form').dataset.attempted === '1' });
       formTouched = true;
       if (currentFormStep === 2) renderFormPreview();
       scheduleDraftSave();
@@ -4123,7 +4340,7 @@
         const name = e.target.id.replace('failure-', '');
         if (FIELD_MIN[name] || name === 'category') {
           const attempted = $('submit-form').dataset.attempted === '1';
-          if (attempted || Boolean(e.target.value.trim())) touchedFields.add(name);
+          if (attempted) touchedFields.add(name);
           validateField(name, { showError: touchedFields.has(name) });
         }
       }
@@ -4246,6 +4463,13 @@
     // Авторизация
     $('auth-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
     $('profile-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
+    $('friends-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
+    $('lightbox-open-story').addEventListener('click', () => {
+      const failureId = lightboxState.failureId;
+      if (!failureId) return;
+      closeLightbox();
+      openFailurePage(failureId, { push: true });
+    });
     $('auth-close').addEventListener('click', () => { resumeAfterAuth = false; closeDialog('auth-overlay'); });
     $('auth-form').addEventListener('submit', (e) => { e.preventDefault(); doAuth(false); });
     $('auth-register').addEventListener('click', () => doAuth(true));
@@ -4292,6 +4516,15 @@
       if (ok) input.value = '';
     });
     $('friend-login-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('friend-send-btn').click(); } });
+    $('friends-send-btn').addEventListener('click', async () => {
+      const input = $('friends-login-input');
+      const status = $('friends-send-status');
+      const ok = await sendFriendRequest(input.value);
+      status.classList.toggle('is-error', !ok);
+      status.textContent = ok ? 'Заявка отправлена ✓' : '';
+      if (ok) input.value = '';
+    });
+    $('friends-login-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('friends-send-btn').click(); } });
 
     // Боковое меню
     $('menu-toggle').addEventListener('click', () => $('sidebar').classList.contains('open') ? closeSidebar() : openSidebar());

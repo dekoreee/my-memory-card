@@ -385,12 +385,24 @@ test('форма: 2 шага, необязательные деньги, счё�
   }
   assert.equal(document.querySelector('#submit-form .loss-box, #submit-form [name="money_range"], #failure-nonmaterial-loss'), null, 'блока «Цена провала» нет в форме');
 
-  // Невалидный шаг 1 не пускает дальше
-  fill(document, 'failure-title', 'Коротко');
+  // Пустой шаг 1 не пускает дальше, но короткий заголовок уже валиден
+  fill(document, 'failure-title', '');
   document.getElementById('form-next-btn').click();
   await tick();
   assert.equal(document.getElementById('form-step-2').hidden, true);
   assert.equal(document.getElementById('error-failure-title').hidden, false);
+
+  // Короткий контекст «я их унизил» (11 символов) больше не даёт красной ошибки
+  fill(document, 'failure-title', 'Коротко');
+  fill(document, 'failure-category', 'work');
+  fill(document, 'failure-context', 'я их унизил');
+  assert.equal(document.getElementById('error-failure-title').hidden, true);
+  assert.equal(document.querySelector('[data-field-group="context"]').classList.contains('is-invalid'), false);
+  document.getElementById('form-next-btn').click();
+  await tick();
+  assert.equal(document.getElementById('form-step-2').hidden, false, 'контекст в 11 символов пропускает на шаг 2');
+  document.getElementById('form-back-btn').click();
+  await tick();
 
   fill(document, 'failure-title', 'Уронил очередь сообщений перед релизом');
   fill(document, 'failure-category', 'work');
@@ -1108,5 +1120,143 @@ test('Telegram UX на телефоне: нижние вкладки, FAB тол
   textarea.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
   await waitFor(() => document.getElementById('modal-content').textContent.includes('Ответ с телефона'));
   assert.ok(document.querySelector('#bottom-nav-avatar'), 'мини-аватар в нижней панели синхронизирован');
+  assert.equal(app.errors.length, 0);
+});
+
+test('вкладка «Друзья» под профилем: заявки, бейдж, недавние фото без анонимных историй и переход из лайтбокса', async (t) => {
+  const svg = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PC9zdmc+';
+  const app = await createApp({
+    storage: {
+      anti_portfolio_local_failures_v1: [
+        {
+          id: 'local_friend_pub_1', title: 'Фото с демо', category: 'work', status: 'approved',
+          context: 'Показал экран заказчику раньше времени', decision: 'Открыл демо-стенд', outcome: 'Увидели черновик', lesson: 'Проверять стенд',
+          user_login: 'photo_author', author: 'photo_author', anonymous: false,
+          photos: [svg], created_at: new Date().toISOString(),
+        },
+        {
+          id: 'local_friend_anon_1', title: 'Тайное фото', category: 'chaos', status: 'approved',
+          context: 'Секретная история', decision: 'Скрылся', outcome: 'Никто не узнал', lesson: 'Тишина',
+          user_login: 'photo_author', author: 'photo_author', anonymous: true,
+          photos: [svg], created_at: new Date().toISOString(),
+        },
+      ],
+    },
+  });
+  t.after(() => app.close());
+  const { document, window } = app;
+
+  // Автор регистрируется и выходит
+  await registerUser(app, 'photo_author');
+  document.getElementById('profile-logout').click();
+  await tick();
+
+  // Зритель отправляет заявку прямо со вкладки «Друзья»
+  await registerUser(app, 'viewer_user');
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => !document.getElementById('section-friends').hidden);
+  assert.equal(window.location.pathname, '/friends');
+  assert.equal(document.getElementById('mobile-fab').hidden, true, 'на странице друзей нет FAB');
+  assert.equal(document.getElementById('nav-add-btn').hidden, true, 'в шапке нет «Добавить провал»');
+  assert.equal(document.getElementById('friends-count').textContent, '0');
+
+  fill(document, 'friends-login-input', 'photo_author');
+  document.getElementById('friends-send-btn').click();
+  await waitFor(() => document.getElementById('friends-send-status').textContent.includes('отправлена'));
+  assert.match(document.getElementById('friends-outgoing-list').textContent, /photo_author/);
+
+  // Автор видит бейдж заявки в меню и принимает на странице «Друзья»
+  document.getElementById('sidebar-logout').click();
+  await tick();
+  document.getElementById('auth-btn').click();
+  fill(document, 'auth-login', 'photo_author');
+  fill(document, 'auth-password', 'secret1');
+  document.getElementById('auth-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await waitFor(() => window.Krashtest.getState().currentUser?.login === 'photo_author');
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await waitFor(() => !document.getElementById('friends-requests-panel').hidden);
+  assert.equal(document.getElementById('sidebar-friends-badge').hidden, false);
+  assert.equal(document.getElementById('sidebar-friends-badge').textContent, '1');
+  document.querySelector('#friends-incoming-list [data-action="accept-friend"]').click();
+  await waitFor(() => document.getElementById('friends-count').textContent === '1');
+  assert.equal(document.getElementById('sidebar-friends-badge').hidden, true, 'бейдж погас после принятия');
+
+  // Зритель заходит в «Друзья» по клику на статистику в профиле и видит свежее фото
+  document.getElementById('sidebar-logout').click();
+  await tick();
+  document.getElementById('auth-btn').click();
+  fill(document, 'auth-login', 'viewer_user');
+  fill(document, 'auth-password', 'secret1');
+  document.getElementById('auth-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await waitFor(() => window.Krashtest.getState().currentUser?.login === 'viewer_user');
+
+  document.querySelector('.sidebar-link[data-section="profile"]').click();
+  await waitFor(() => document.getElementById('profile-friends').textContent === '1');
+  document.querySelector('[data-action="open-friends"]').click();
+  await waitFor(() => !document.getElementById('section-friends').hidden && document.getElementById('friends-count').textContent === '1');
+
+  assert.ok(document.querySelector('#friends-list [data-friend-login="photo_author"]'));
+  const tiles = document.querySelectorAll('#friends-feed .friend-photo-tile');
+  assert.equal(tiles.length, 1, 'в ленте только публичное фото друга, анонимная история скрыта');
+  assert.match(tiles[0].textContent, /photo_author/);
+
+  // Клик по фото → лайтбокс с автором и переходом к полному разбору
+  tiles[0].click();
+  await tick();
+  assert.equal(document.getElementById('photo-lightbox').hidden, false);
+  assert.match(document.getElementById('lightbox-meta').textContent, /photo_author/);
+  assert.equal(document.getElementById('lightbox-open-story').hidden, false);
+  document.getElementById('lightbox-open-story').click();
+  await waitFor(() => window.location.pathname === '/fail/local_friend_pub_1');
+  assert.equal(document.getElementById('photo-lightbox').hidden, true);
+
+  // Возвращаемся в друзья и переключаем ленту на «Истории»
+  document.querySelector('.sidebar-link[data-section="friends"]').click();
+  await tick();
+  document.querySelector('[data-friends-feed="stories"]').click();
+  await tick();
+  const storyCards = document.querySelectorAll('#friends-feed .failure-card[data-card-id]');
+  assert.equal(storyCards.length, 1);
+  assert.equal(storyCards[0].dataset.cardId, 'local_friend_pub_1');
+  assert.equal(app.errors.length, 0);
+});
+
+test('прямой заход на /friends для гостя и публикация истории с односимвольными полями', async (t) => {
+  const app = await createApp({ path: '/friends' });
+  t.after(() => app.close());
+  const { document, window } = app;
+
+  await waitFor(() => !document.getElementById('section-friends').hidden);
+  assert.equal(document.getElementById('friends-guest').hidden, false, 'гость видит приглашение войти');
+  assert.equal(document.getElementById('friends-body').hidden, true);
+
+  document.getElementById('friends-login-btn').click();
+  await tick();
+  fill(document, 'auth-login', 'short_writer');
+  fill(document, 'auth-password', 'secret1');
+  document.getElementById('auth-register').click();
+  await waitFor(() => window.Krashtest.getState().currentUser?.login === 'short_writer');
+  await waitFor(() => !document.getElementById('friends-body').hidden && document.getElementById('friends-guest').hidden);
+
+  // Короткие ответы любой длины (даже по 1–2 символа) принимаются без красных ошибок
+  document.querySelector('.sidebar-link[data-section="home"]').click();
+  await tick();
+  document.querySelector('.hero [data-open-submit]').click();
+  await tick();
+  fill(document, 'failure-title', 'Я');
+  fill(document, 'failure-category', 'love');
+  fill(document, 'failure-context', 'я их унизил');
+  document.getElementById('form-next-btn').click();
+  await tick();
+  assert.equal(document.getElementById('form-step-2').hidden, false);
+  assert.equal(document.querySelectorAll('#submit-form .is-invalid').length, 0);
+
+  fill(document, 'failure-decision', 'Да');
+  fill(document, 'failure-outcome', 'Упс');
+  fill(document, 'failure-lesson', 'Не надо');
+  document.getElementById('submit-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await waitFor(() => document.getElementById('submit-overlay').hidden);
+  assert.equal(window.Krashtest.getState().currentView, 'mine');
+  assert.match(document.querySelector('#failures-grid .failure-card').textContent, /На проверке/);
   assert.equal(app.errors.length, 0);
 });

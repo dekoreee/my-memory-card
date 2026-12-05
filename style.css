@@ -1441,3 +1441,125 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
   #section-fail .tg-composer { bottom: -8px; }
   .footer { padding-bottom: 28px; }
 }
+
+/* ============================================================
+   v1.3.1 · Раздел «Друзья», фото-лента и лайтбокс с контекстом
+   ============================================================ */
+.friends-section { padding-top: 112px; min-height: 75vh; }
+.nav-count-alert { background: var(--accent); color: #fff; }
+
+.profile-stat-btn {
+  font: inherit; text-align: left; color: inherit; cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+.profile-stat-btn:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--surface-2); }
+.profile-stat-btn:active { transform: scale(0.98); }
+
+.friends-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 22px;
+}
+.friends-header .section-title { margin-bottom: 6px; }
+.friends-header .section-subtitle { margin-bottom: 0; }
+.friends-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.friends-requests-panel { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: inset 3px 0 0 var(--accent); }
+.incoming-request-person {
+  display: inline-flex; align-items: center; gap: 10px; margin-right: auto;
+  background: none; border: none; padding: 2px 4px; border-radius: 10px;
+  color: var(--text); font: 600 0.94rem var(--font-sans); cursor: pointer; text-align: left;
+}
+.incoming-request-person:hover { color: var(--accent); }
+
+.friends-add-row { margin-top: 6px; }
+.friends-add-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.friends-add-foot .field-hint { margin: 0; }
+.friends-outgoing-list { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.friends-outgoing-list:not(:empty) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.friends-outgoing-label { font-size: 0.8rem; color: var(--text-dim); }
+.friend-pending-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+  border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 0.8rem; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease;
+}
+.friend-pending-chip:hover { color: var(--text); border-color: var(--border-strong); }
+
+.friends-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.friends-section-head .panel-title { margin-bottom: 0; }
+.friends-feed-tabs { width: auto; padding: 3px; }
+.friends-feed-tabs .view-tab { padding: 6px 14px; font-size: 0.82rem; }
+
+.friends-list { display: grid; gap: 4px; margin: 0 -8px; }
+.friend-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 10px 10px; border: none; border-radius: 14px; background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.friend-row:hover { background: var(--surface-2); }
+.friend-row:active { transform: scale(0.99); }
+.friend-avatar { width: 46px; height: 46px; flex: 0 0 46px; font-size: 0.95rem; }
+.friend-row-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.friend-row-name { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 0.96rem; overflow-wrap: anywhere; }
+.friend-online-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent); }
+.friend-row-sub { font-size: 0.8rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-row-activity { font-size: 0.76rem; color: var(--text-faint); white-space: nowrap; }
+.friend-row-activity.is-fresh { color: var(--success); font-weight: 600; }
+.friend-row-arrow { color: var(--text-faint); font-size: 1.3rem; line-height: 1; padding-left: 2px; }
+
+.friends-photo-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px;
+}
+.friend-photo-tile {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--bg-2); padding: 0; cursor: zoom-in;
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+.friend-photo-tile:hover { border-color: var(--border-strong); }
+.friend-photo-tile:active { transform: scale(0.97); }
+.friend-photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.friend-photo-tile:hover img { transform: scale(1.05); }
+.friend-photo-overlay {
+  position: absolute; inset: auto 0 0 0; display: flex; align-items: center; gap: 8px;
+  padding: 22px 10px 9px;
+  background: linear-gradient(to top, rgba(6, 6, 12, 0.88), rgba(6, 6, 12, 0));
+  color: #fff; text-align: left; pointer-events: none;
+}
+.friend-photo-avatar { width: 24px; height: 24px; flex: 0 0 24px; font-size: 0.6rem; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35); }
+.friend-photo-caption { min-width: 0; display: grid; line-height: 1.25; }
+.friend-photo-caption strong { font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-photo-caption span { font-size: 0.68rem; color: rgba(255, 255, 255, 0.75); }
+.friends-stories-grid { margin-top: 4px; }
+
+/* Подпись и переход к разбору в полноэкранном фото */
+.lightbox-caption-wrap {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 8px 12px; max-width: min(860px, 88vw); text-align: center;
+}
+.lightbox-meta { color: rgba(255, 255, 255, 0.72); font-family: var(--font-sans); font-size: 0.84rem; }
+.lightbox-meta:empty { display: none; }
+.lightbox-story-link {
+  max-width: 100%; padding: 5px 12px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff; font: 600 0.84rem var(--font-sans); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.lightbox-story-link:hover { background: rgba(255, 71, 87, 0.3); border-color: var(--accent); }
+
+@media (max-width: 640px) {
+  .friends-section { padding-top: 88px; }
+  .friends-header-actions { width: 100%; }
+  .friends-header-actions .btn { flex: 1; justify-content: center; min-height: 40px; }
+  .friends-add-panel .inline-form { flex-direction: column; align-items: stretch; }
+  .friends-add-panel .inline-form .btn { width: 100%; justify-content: center; min-height: 44px; }
+  .friends-feed-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .friends-feed-tabs { width: 100%; }
+  .friends-feed-tabs .view-tab { flex: 1; justify-content: center; }
+  .friends-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .friend-row-activity { display: none; }
+  .friend-avatar { width: 42px; height: 42px; flex-basis: 42px; }
+  .incoming-request { gap: 8px; }
+  .incoming-request-person { flex: 1 0 100%; margin-bottom: 2px; }
+  .lightbox-figure img { max-height: 74dvh; }
+}

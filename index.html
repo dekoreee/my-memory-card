@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.3.0">
+  <link rel="stylesheet" href="style.css?v=1.3.1">
   <link rel="canonical" id="meta-canonical" href="/">
   <meta property="og:site_name" content="КРАШТЕСТ">
   <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
@@ -61,6 +61,7 @@
       <a href="#gallery" class="sidebar-link" data-section="failures">Музей провалов</a>
       <button type="button" class="sidebar-link sidebar-link-row" data-section="saved"><span>⭐ Избранное</span><span id="sidebar-saved-count" class="nav-count" hidden>0</span></button>
       <button type="button" class="sidebar-link" data-section="profile">Мой профиль</button>
+      <button type="button" class="sidebar-link sidebar-link-row" data-section="friends"><span>👥 Друзья</span><span id="sidebar-friends-badge" class="nav-count nav-count-alert" hidden>0</span></button>
       <button type="button" class="sidebar-link" data-section="updates">Обновления сайта</button>
       <div class="sidebar-divider"></div>
       <a href="rules.html" class="sidebar-link">Правила публикации</a>
@@ -321,7 +322,7 @@
               <article class="profile-stat"><span class="profile-stat-label">В Краштесте с</span><strong class="profile-stat-value" id="profile-created">—</strong></article>
               <article class="profile-stat"><span class="profile-stat-label">Опубликовано провалов</span><strong class="profile-stat-value" id="profile-failures">0</strong></article>
               <article class="profile-stat"><span class="profile-stat-label">Полезных реакций</span><strong class="profile-stat-value" id="profile-likes">0</strong></article>
-              <article class="profile-stat"><span class="profile-stat-label">Друзей</span><strong class="profile-stat-value" id="profile-friends">0</strong></article>
+              <button type="button" class="profile-stat profile-stat-btn" data-action="open-friends" title="Открыть список друзей и их фото"><span class="profile-stat-label">Друзей ↗</span><strong class="profile-stat-value" id="profile-friends">0</strong></button>
             </div>
 
             <div id="profile-own-only">
@@ -441,6 +442,72 @@
       </section>
     </div>
 
+    <!-- ДРУЗЬЯ -->
+    <div id="section-friends" class="site-section" hidden>
+      <section class="friends-section" aria-labelledby="friends-title">
+        <div class="container container-profile">
+          <div id="friends-guest" class="empty-state empty-card" hidden>
+            <p class="empty-icon" aria-hidden="true">👥</p>
+            <h1 class="empty-title">Друзья и их фото — после входа</h1>
+            <p class="empty-desc">Войдите, чтобы добавлять друзей по логину или ссылке и первыми видеть свежие фотографии из их разборов.</p>
+            <button type="button" class="btn btn-primary" id="friends-login-btn">Войти / Зарегистрироваться</button>
+          </div>
+
+          <div id="friends-body" hidden>
+            <header class="friends-header">
+              <div>
+                <div class="eyebrow">Ваш круг</div>
+                <h1 id="friends-title" class="section-title">Друзья</h1>
+                <p class="section-subtitle">Ваши друзья и недавно добавленные фотографии из их историй</p>
+              </div>
+              <div class="friends-header-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-action="focus-add-friend">＋ Добавить друга</button>
+                <button type="button" class="btn btn-outline btn-sm" data-action="open-own-profile">Мой профиль</button>
+              </div>
+            </header>
+
+            <section class="profile-panel friends-requests-panel" id="friends-requests-panel" aria-labelledby="friends-requests-title" hidden>
+              <h2 id="friends-requests-title" class="panel-title">Заявки в друзья <span id="friends-incoming-count" class="comments-count">0</span></h2>
+              <div id="friends-incoming-list"></div>
+            </section>
+
+            <section class="profile-panel friends-add-panel" id="friends-add-panel" aria-labelledby="friends-add-page-title">
+              <h2 id="friends-add-page-title" class="panel-title">Добавить друга</h2>
+              <label for="friends-login-input" class="form-label">Логин или ссылка на профиль друга</label>
+              <div class="inline-form friends-add-row">
+                <input type="text" id="friends-login-input" class="form-input" maxlength="300" aria-describedby="friends-add-hint friends-send-status">
+                <button id="friends-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
+              </div>
+              <div class="friends-add-foot">
+                <p class="field-hint" id="friends-add-hint">Можно вставить ссылку целиком — логин определится автоматически.</p>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="copy-profile-link">↗ Моя ссылка для друга</button>
+              </div>
+              <p id="friends-send-status" class="profile-status" role="status" aria-live="polite"></p>
+              <div id="friends-outgoing-list" class="friends-outgoing-list"></div>
+            </section>
+
+            <section class="profile-panel" aria-labelledby="friends-list-title">
+              <div class="friends-section-head">
+                <h2 id="friends-list-title" class="panel-title">Ваши друзья <span id="friends-count" class="comments-count">0</span></h2>
+              </div>
+              <div id="friends-list" class="friends-list"></div>
+            </section>
+
+            <section class="profile-panel" aria-labelledby="friends-photos-title">
+              <div class="friends-section-head friends-feed-head">
+                <h2 id="friends-photos-title" class="panel-title">Недавние фотографии друзей</h2>
+                <div class="view-tabs friends-feed-tabs" role="tablist" aria-label="Вид ленты друзей">
+                  <button type="button" class="view-tab active" role="tab" aria-selected="true" data-friends-feed="photos">Фото</button>
+                  <button type="button" class="view-tab" role="tab" aria-selected="false" data-friends-feed="stories">Истории</button>
+                </div>
+              </div>
+              <div id="friends-feed"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- ОБНОВЛЕНИЯ -->
     <div id="section-updates" class="site-section" hidden>
       <section class="updates-section" aria-labelledby="updates-title">
@@ -450,6 +517,15 @@
             <h1 id="updates-title" class="section-title">Обновления сайта</h1>
             <p class="section-subtitle">Что уже запустили и куда движемся дальше</p>
           </header>
+          <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.3.1 · Друзья и свободная длина</span><span class="release-date">5 декабря 2026</span></div>
+            <h2>Отдельный раздел «Друзья» и никаких минимумов символов</h2>
+            <ul class="release-list">
+              <li>В меню под «Мой профиль» появилась вкладка «👥 Друзья»: список друзей, заявки и лента их недавних фотографий (Фото / Истории).</li>
+              <li>В полноэкранном просмотре фото видно автора и название истории — в один клик можно перейти к полному разбору.</li>
+              <li>Убраны минимальные ограничения на длину названия, контекста, решения, итога и урока — пишите хоть одной фразой, красные ошибки появляются только на пустых полях после «Далее».</li>
+            </ul>
+          </article>
           <article class="release-card">
             <div class="release-meta"><span class="release-version">Версия 1.3 · Удобство как в Telegram</span><span class="release-date">5 декабря 2026</span></div>
             <h2>Всё под большим пальцем на телефоне и в два окна на компьютере</h2>
@@ -469,7 +545,7 @@
               <li>Аватары в профиле: загрузка фото с обрезкой в квадрат 256×256, эмодзи в один клик или цветные инициалы.</li>
               <li>Поля ввода во всех формах очищены от текста-подсказки внутри — подписи и подсказки стоят снаружи полей.</li>
               <li>Убрали оценку провала в рублях и блок потерь — важны сам опыт и выводы, а не сумма ущерба.</li>
-              <li>Форма больше не подсвечивает поля красным при открытии — ошибки появляются только после ввода слишком короткого текста или нажатия «Далее».</li>
+              <li>Форма больше не подсвечивает поля красным при открытии и во время набора — ошибки появляются только после нажатия «Далее» на пустых полях.</li>
               <li>Сохранённые истории переехали во вкладку «⭐ Избранные», а заголовки больше не подчёркиваются красным.</li>
               <li>Кнопка «Добавить провал» осталась только на главной и в «Музее провалов».</li>
             </ul>
@@ -614,8 +690,8 @@
               <span class="field-check" aria-hidden="true">✓</span>
               <span class="char-counter" data-counter-for="failure-title">0/120</span>
             </div>
-            <input type="text" id="failure-title" name="title" class="form-input" maxlength="120" minlength="8" required aria-required="true" aria-describedby="error-failure-title">
-            <p class="field-error" id="error-failure-title" hidden>Опишите суть в названии — минимум 8 символов.</p>
+            <input type="text" id="failure-title" name="title" class="form-input" maxlength="120" required aria-required="true" aria-describedby="error-failure-title">
+            <p class="field-error" id="error-failure-title" hidden>Напишите название провала — можно одной короткой фразой.</p>
           </div>
 
           <div class="form-grid">
@@ -658,9 +734,9 @@
               <span class="field-check" aria-hidden="true">✓</span>
               <span class="char-counter" data-counter-for="failure-context">0/2000</span>
             </div>
-            <textarea id="failure-context" name="context" class="form-textarea" rows="4" maxlength="2000" minlength="20" required aria-required="true" aria-describedby="context-hint error-failure-context"></textarea>
-            <p class="field-hint" id="context-hint">Опишите ситуацию своими словами — называть компанию, чужие имена или адреса не обязательно.</p>
-            <p class="field-error" id="error-failure-context" hidden>Добавьте немного контекста — минимум 20 символов.</p>
+            <textarea id="failure-context" name="context" class="form-textarea" rows="4" maxlength="2000" required aria-required="true" aria-describedby="context-hint error-failure-context"></textarea>
+            <p class="field-hint" id="context-hint">Опишите ситуацию своими словами любой длины — называть компанию, чужие имена или адреса не обязательно.</p>
+            <p class="field-error" id="error-failure-context" hidden>Опишите ситуацию — можно совсем коротко.</p>
           </div>
 
         </fieldset>
@@ -678,8 +754,8 @@
               <span class="field-check" aria-hidden="true">✓</span>
               <span class="char-counter" data-counter-for="failure-decision">0/2000</span>
             </div>
-            <textarea id="failure-decision" name="decision" class="form-textarea" rows="3" maxlength="2000" minlength="15" required aria-required="true" aria-describedby="error-failure-decision"></textarea>
-            <p class="field-error" id="error-failure-decision" hidden>Опишите действие или решение — минимум 15 символов.</p>
+            <textarea id="failure-decision" name="decision" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-decision"></textarea>
+            <p class="field-error" id="error-failure-decision" hidden>Напишите, что сделали или решили — любой длины.</p>
           </div>
 
           <div class="form-group" data-field-group="outcome">
@@ -691,8 +767,8 @@
               <span class="field-check" aria-hidden="true">✓</span>
               <span class="char-counter" data-counter-for="failure-outcome">0/2000</span>
             </div>
-            <textarea id="failure-outcome" name="outcome" class="form-textarea" rows="3" maxlength="2000" minlength="10" required aria-required="true" aria-describedby="error-failure-outcome"></textarea>
-            <p class="field-error" id="error-failure-outcome" hidden>Опишите последствия — минимум 10 символов.</p>
+            <textarea id="failure-outcome" name="outcome" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-outcome"></textarea>
+            <p class="field-error" id="error-failure-outcome" hidden>Напишите, к чему это привело — можно в одной фразе.</p>
           </div>
 
           <div class="form-group" data-field-group="lesson">
@@ -704,8 +780,8 @@
               <span class="field-check" aria-hidden="true">✓</span>
               <span class="char-counter" data-counter-for="failure-lesson">0/2000</span>
             </div>
-            <textarea id="failure-lesson" name="lesson" class="form-textarea" rows="3" maxlength="2000" minlength="10" required aria-required="true" aria-describedby="error-failure-lesson"></textarea>
-            <p class="field-error" id="error-failure-lesson" hidden>Сформулируйте вывод — минимум 10 символов.</p>
+            <textarea id="failure-lesson" name="lesson" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-lesson"></textarea>
+            <p class="field-error" id="error-failure-lesson" hidden>Сформулируйте главный вывод — можно одним предложением.</p>
           </div>
 
           <div class="form-group">
@@ -898,13 +974,17 @@
     <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Предыдущее фото">‹</button>
     <figure class="lightbox-figure">
       <img id="lightbox-img" src="" alt="Фото к истории">
-      <figcaption id="lightbox-caption"></figcaption>
+      <figcaption class="lightbox-caption-wrap">
+        <span id="lightbox-meta" class="lightbox-meta"></span>
+        <button type="button" id="lightbox-open-story" class="lightbox-story-link" hidden></button>
+        <span id="lightbox-caption"></span>
+      </figcaption>
     </figure>
     <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Следующее фото">›</button>
   </div>
 
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="script.js?v=1.3.0"></script>
+  <script src="script.js?v=1.3.1"></script>
 </body>
 </html>
