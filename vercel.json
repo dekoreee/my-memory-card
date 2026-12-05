@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/fail/:id", "destination": "/index.html" },
+    { "source": "/u/:login", "destination": "/index.html" },
+    { "source": "/(gallery|profile|updates|saved)", "destination": "/index.html" }
+  ]
+}

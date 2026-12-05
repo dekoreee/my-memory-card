@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+import * as cssom from 'rrweb-cssom';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+for (const file of ['index.html', 'rules.html']) {
+  test(`${file}: уникальные id, валидные label/ARIA-связи и отсутствие ссылок-заглушек`, async () => {
+    const html = await readFile(path.join(ROOT, file), 'utf8');
+    const dom = new JSDOM(html);
+    const { document } = dom.window;
+
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+    const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+    assert.deepEqual(duplicates, [], `дублирующиеся id в ${file}`);
+    const idSet = new Set(ids);
+
+    for (const label of document.querySelectorAll('label[for]')) {
+      assert.ok(idSet.has(label.getAttribute('for')), `label for="${label.getAttribute('for')}" без поля`);
+    }
+    for (const attr of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
+      for (const el of document.querySelectorAll(`[${attr}]`)) {
+        for (const ref of el.getAttribute(attr).split(/\s+/).filter(Boolean)) {
+          assert.ok(idSet.has(ref), `${attr}="${ref}" у <${el.tagName.toLowerCase()}> указывает на несуществующий id`);
+        }
+      }
+    }
+    for (const a of document.querySelectorAll('a[href="#"]')) {
+      assert.fail(`пустая ссылка href="#" в ${file}: ${a.outerHTML}`);
+    }
+    for (const dead of ['data-modal="press"', 'data-modal="careers"', 'data-modal="support"', 'data-modal="manifesto"', 'data-modal="recruiters"', 'data-modal="telegram"']) {
+      assert.ok(!html.includes(dead), `мёртвая ссылка ${dead} должна быть скрыта`);
+    }
+    if (file === 'rules.html') {
+      assert.ok(!html.includes('Добавить провал') && !html.includes('/#submit'), 'на странице правил нет CTA добавления провала');
+    }
+    if (file === 'index.html') {
+      const formHtml = document.getElementById('submit-form').outerHTML;
+      assert.ok(!/money_range|nonmaterial|loss-box|range-pill|failure-cost|Цена провала/.test(formHtml), 'из формы полностью убран блок цены и потерь');
+      assert.ok(!/stat-cost|Оценённых потерь|class="card-costs"|class="cost-pill|class="cost-grid"/.test(html), 'в разметке нет счётчика потерь и плашек цены');
+    }
+    for (const field of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+      assert.fail(`в ${file} у #${field.id} не должно быть текста-подсказки внутри поля`);
+    }
+    if (file === 'index.html') {
+      const textFields = document.querySelectorAll('input:not([type="file"]):not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="submit"]):not([type="button"]), textarea');
+      for (const field of textFields) {
+        const hasVisibleLabel = field.closest('label') || (field.id && document.querySelector(`label[for="${field.id}"]:not(.sr-only)`));
+        assert.ok(hasVisibleLabel, `у поля #${field.id} должна быть видимая подпись снаружи, а не placeholder внутри`);
+        assert.equal(field.textContent, '', `textarea #${field.id} должна быть пустой`);
+      }
+    }
+    dom.window.close();
+  });
+}
+
+test('style.css парсится без синтаксических ошибок и содержит мобильные правила модалок', async () => {
+  const css = await readFile(path.join(ROOT, 'style.css'), 'utf8');
+  const sheet = cssom.parse(css);
+  assert.ok(sheet.cssRules.length > 100, 'стили распознаны');
+  const openBraces = (css.match(/\{/g) || []).length;
+  const closeBraces = (css.match(/\}/g) || []).length;
+  assert.equal(openBraces, closeBraces, 'фигурные скобки сбалансированы');
+  assert.match(css, /@media \(max-width: 640px\)/);
+  assert.match(css, /100dvh/);
+  assert.match(css, /\[hidden\] \{ display: none !important; \}/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test('клиентский код не обращается к localhost/127.0.0.1 из браузера', async () => {
+  const js = await readFile(path.join(ROOT, 'script.js'), 'utf8');
+  const html = await readFile(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!/https?:\/\/(localhost|127\.0\.0\.1)/.test(js));
+  assert.ok(!/https?:\/\/(localhost|127\.0\.0\.1)/.test(html));
+  assert.ok(!/placeholder\s*=|\.placeholder\s*=|setAttribute\(['"]placeholder/i.test(js), 'JS не должен вставлять текст-подсказку внутрь полей ввода');
+});

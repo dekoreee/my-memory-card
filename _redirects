@@ -1,0 +1,6 @@
+/fail/*    /index.html   200
+/u/*       /index.html   200
+/gallery   /index.html   200
+/profile   /index.html   200
+/updates   /index.html   200
+/saved     /index.html   200

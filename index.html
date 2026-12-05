@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>КРАШТЕСТ — честная база опыта, ошибок и выводов</title>
+  <meta name="description" content="Истории провалов разработчиков: контекст, решение, итог и главный урок. Честный опыт вместо идеального портфолио.">
+  <script>if (location.protocol !== 'file:') { var b = document.createElement('base'); b.href = '/'; document.head.appendChild(b); }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1.2.8">
+  <link rel="canonical" id="meta-canonical" href="/">
+  <meta property="og:site_name" content="КРАШТЕСТ">
+  <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
+  <meta property="og:description" id="meta-og-description" content="Истории провалов: что пошло не так, сколько это стоило и какой урок из этого вынесли.">
+  <meta property="og:url" id="meta-og-url" content="/">
+  <meta property="og:type" id="meta-og-type" content="website">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <a href="#main-content" class="skip-link">Перейти к содержимому</a>
+
+  <header class="header">
+    <nav class="nav container" aria-label="Основная навигация">
+      <div class="nav-left">
+        <button id="menu-toggle" type="button" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false">
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </button>
+        <a href="/" class="logo" data-route="home" aria-label="КРАШТЕСТ — главная">
+          <span class="logo-mark" aria-hidden="true">⚰️</span>
+          <span class="logo-text">КРАШТЕСТ</span>
+        </a>
+      </div>
+      <div class="nav-actions">
+        <span class="balance-badge" id="balance-badge" hidden>
+          <span aria-hidden="true">🌾</span>
+          <span id="balance-value">0</span>
+          <span class="term" tabindex="0" data-tooltip="Грабли — внутренняя валюта КРАШТЕСТА за вклад и полезные истории. Ими можно поддержать автора за честный разбор. Это не деньги и не криптовалюта.">Граблей</span>
+        </span>
+        <button class="btn btn-ghost nav-profile-btn" id="nav-profile-btn" type="button" hidden>
+          <span class="mini-avatar" id="nav-avatar" aria-hidden="true">К</span>
+          <span id="nav-username">Профиль</span>
+        </button>
+        <button class="btn btn-ghost" id="auth-btn" type="button">Войти</button>
+        <button class="btn btn-primary nav-add-btn" id="nav-add-btn" type="button" data-open-submit>
+          <span aria-hidden="true">＋</span><span>Добавить провал</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <div id="sidebar-overlay" hidden></div>
+  <aside id="sidebar" aria-label="Боковое меню">
+    <button id="sidebar-collapse" type="button" aria-label="Скрыть меню" title="Скрыть меню">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </button>
+    <nav class="sidebar-nav">
+      <a href="/" class="sidebar-link active" data-section="home">Главная</a>
+      <a href="#gallery" class="sidebar-link" data-section="failures">Музей провалов</a>
+      <button type="button" class="sidebar-link" data-section="saved">⭐ Избранное</button>
+      <button type="button" class="sidebar-link" data-section="profile">Мой профиль</button>
+      <button type="button" class="sidebar-link" data-section="updates">Обновления сайта</button>
+      <div class="sidebar-divider"></div>
+      <a href="rules.html" class="sidebar-link">Правила публикации</a>
+      <button type="button" class="sidebar-link" id="sidebar-logout" hidden>Выйти из аккаунта</button>
+    </nav>
+    <p class="sidebar-note">Не портфолио.<br>Честная база опыта.</p>
+  </aside>
+  <button id="sidebar-restore" type="button" aria-label="Показать меню" title="Показать меню">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+  </button>
+
+  <main id="main-content">
+    <!-- ГЛАВНАЯ -->
+    <div id="section-home" class="site-section">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="container">
+          <div class="hero-content">
+            <h1 id="hero-title" class="hero-title">
+              Покажи мне, <span class="highlight">как ты проваливался</span>,<br>и я скажу, кто ты есть
+            </h1>
+            <p class="hero-subtitle">
+              Единственная платформа, где провалы — это валюта. Многие работодатели ценят не идеальные кейсы, а то, как человек разбирал свои ошибки.
+            </p>
+            <div class="hero-stats" aria-label="Статистика платформы">
+              <div class="stat">
+                <span class="stat-value" id="stat-total">0</span>
+                <span class="stat-label">Провалов в базе</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value" id="stat-authors">0</span>
+                <span class="stat-label">Авторов поделились опытом</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value" id="stat-lessons">0</span>
+                <span class="stat-label">Отметок «Полезный урок»</span>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-lg" data-open-submit>
+                <span>Добавить провал</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+              </button>
+              <a href="#gallery" class="btn btn-ghost btn-lg" data-section-link="failures">Посмотреть музей</a>
+            </div>
+            <p class="hero-badge">
+              <span class="badge-dot" aria-hidden="true"></span>
+              Не портфолио. КРАШТЕСТ.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="weekly-highlights" id="weekly-highlights" aria-labelledby="weekly-title">
+        <div class="container">
+          <header class="section-header">
+            <div class="eyebrow">
+              🏆 Провал недели · Экспонат дня
+              <button type="button" class="hint-tip" data-tooltip="Экспонат дня — история, урок которой читатели отметили как самый полезный. Один большой разбор вместо ленты одинаковых карточек." aria-label="Что такое экспонат дня?">?</button>
+            </div>
+            <h2 id="weekly-title" class="section-title">Один разбор, который сэкономит вам недели</h2>
+            <p class="section-subtitle">История с самым полезным уроком по мнению читателей музея</p>
+          </header>
+          <div id="weekly-feature"></div>
+          <div class="empty-state empty-card" id="weekly-empty" hidden>
+            <p class="empty-icon" aria-hidden="true">🕳️</p>
+            <p class="empty-title">Здесь пока тихо — добавь первый разбор</p>
+            <p class="empty-desc">Первая честная история после модерации станет первым экспонатом музея.</p>
+            <button type="button" class="btn btn-primary" data-open-submit>Добавить провал</button>
+          </div>
+          <div class="weekly-more">
+            <a href="#gallery" class="btn btn-outline" data-section-link="failures">Перейти в музей →</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="how-it-works" aria-labelledby="hiw-title">
+        <div class="container">
+          <header class="section-header">
+            <h2 id="hiw-title" class="section-title">Как это работает</h2>
+            <p class="section-subtitle">Три шага от провала к новой возможности</p>
+          </header>
+          <div class="steps">
+            <article class="step">
+              <div class="step-number">01</div>
+              <h3 class="step-title">Разбери свой провал</h3>
+              <p class="step-desc">Заполни структуру: контекст → решение → итог → урок. Это переводит мозг из режима «стыд» в режим «анализ».</p>
+            </article>
+            <article class="step">
+              <div class="step-number">02</div>
+              <h3 class="step-title">Пройди модерацию</h3>
+              <p class="step-desc">Команда проверяет: это честная история с извлечённым уроком, а не жалоба или чужие персональные данные. Публикация — после проверки.</p>
+            </article>
+            <article class="step">
+              <div class="step-number">03</div>
+              <h3 class="step-title">
+                Получи сигнал <button type="button" class="hint-tip" data-tooltip="Сигнал — понятное подтверждение для работодателя, что вы умеете признавать ошибки, разбирать причины и менять процессы." aria-label="Что такое сигнал">?</button>
+              </h3>
+              <p class="step-desc">Заполни карьерный профиль и отметь «Открыт(а) к предложениям» — на карточке появится кнопка «Предложить работу» без раскрытия лишних данных.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="cta-content">
+            <h2 id="cta-title" class="cta-title">Твой самый дорогой провал ждёт, когда ты его опишешь</h2>
+            <p class="cta-subtitle">Преврати стыд в опыт, который поможет другим не наступить на те же грабли</p>
+            <button type="button" class="btn btn-primary btn-lg" data-open-submit>Добавить провал</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- МУЗЕЙ -->
+    <div id="section-failures" class="site-section" hidden>
+      <section id="gallery" class="gallery" aria-labelledby="gallery-title">
+        <div class="container">
+          <header class="page-header">
+            <div>
+              <div class="eyebrow">Открытая база опыта</div>
+              <h1 id="gallery-title" class="section-title">
+                Музей провалов <button type="button" class="hint-tip" data-tooltip="Музей — коллекция реальных разборов после модерации. Каждый экспонат хранит контекст, решение, итог и урок." aria-label="Что такое Музей провалов">?</button>
+              </h1>
+              <p class="section-subtitle">Реальные истории. Реальные уроки. Реальные люди, которые не сдались.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-open-submit>＋ Добавить провал</button>
+          </header>
+
+          <div id="exhibit-day" class="exhibit-day" hidden></div>
+
+          <div class="view-tabs" role="tablist" aria-label="Лента провалов">
+            <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="all">Все провалы</button>
+            <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="mine">Мои провалы</button>
+            <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="saved">⭐ Избранные <span id="saved-count" class="tab-count" hidden>0</span></button>
+          </div>
+
+          <div class="museum-tools">
+            <div class="search-field">
+              <label for="museum-search" class="tools-caption">Поиск по историям, урокам или #тегу</label>
+              <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input type="search" id="museum-search">
+              </div>
+            </div>
+            <label class="sort-wrap">
+              <span class="tools-caption">Сортировка</span>
+              <select id="museum-sort">
+                <option value="newest">Сначала свежие</option>
+                <option value="popular">Популярные</option>
+                <option value="likes">Полезные уроки</option>
+                <option value="views">Больше просмотров</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="filters" role="group" aria-label="Фильтр по категориям">
+            <button type="button" class="filter-btn active" aria-pressed="true" data-filter="all">Все</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="love">💔 Любовь и бывшие</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="friendship">🤝 Дружба и доверие</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="family">🏠 Семья и быт</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="work">💼 Работа и карьера</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="money">💸 Деньги и долги</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="mind" title="Психология, выгорание, загоны, здоровье">🧠 Себя не понял</button>
+            <button type="button" class="filter-btn" aria-pressed="false" data-filter="chaos" title="Бытовые фейлы, тусовки, поездки">🌪️ Дичь и случай</button>
+          </div>
+
+          <div class="tag-filter-bar" id="tag-filter-bar" hidden>
+            <span class="tag-filter-label">Тег:</span>
+            <div id="active-tag-chip"></div>
+            <button type="button" class="filter-reset" id="reset-filters">Сбросить фильтры</button>
+          </div>
+          <div class="popular-tags" id="popular-tags" aria-label="Популярные теги"></div>
+
+          <div class="failures-grid" id="failures-grid" role="list"></div>
+
+          <div class="empty-state empty-card" id="empty-state" hidden>
+            <p class="empty-icon" aria-hidden="true">🌱</p>
+            <p class="empty-title" id="empty-title">Здесь пока тихо — добавь первый разбор</p>
+            <p class="empty-desc" id="empty-desc">Пара минут на честный разбор сегодня сэкономит чужие нервы завтра.</p>
+            <button type="button" class="btn btn-primary" data-open-submit>Добавить провал</button>
+          </div>
+          <div class="empty-state empty-card" id="empty-search" hidden>
+            <p class="empty-icon" aria-hidden="true">🔍</p>
+            <p class="empty-title">Ничего не найдено</p>
+            <p class="empty-desc">Попробуйте короче сформулировать запрос или сбросьте фильтры.</p>
+            <button type="button" class="btn btn-outline" id="empty-reset-filters">Сбросить фильтры</button>
+          </div>
+          <div class="load-more-wrap">
+            <button type="button" class="btn btn-outline" id="load-more" hidden>Показать ещё</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ПОЛНАЯ СТРАНИЦА ПРОВАЛА /fail/:id -->
+    <div id="section-fail" class="site-section" hidden>
+      <section class="fail-page" aria-label="Страница провала">
+        <div class="container container-reading">
+          <nav class="breadcrumbs" aria-label="Хлебные крошки">
+            <button type="button" class="btn-back" id="fail-page-back">← Назад</button>
+            <span class="breadcrumb-sep">/</span>
+            <a href="#gallery" data-section-link="failures">Музей провалов</a>
+          </nav>
+          <div id="fail-page-body"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ПРОФИЛЬ -->
+    <div id="section-profile" class="site-section" hidden>
+      <section class="profile-section" aria-labelledby="profile-title">
+        <div class="container container-profile">
+          <div id="profile-guest" class="empty-state empty-card" hidden>
+            <p class="empty-icon" aria-hidden="true">👤</p>
+            <h1 class="empty-title">Профиль появится после входа</h1>
+            <p class="empty-desc">Войдите или зарегистрируйтесь, чтобы сохранять черновики, получать Грабли и заполнить карьерный профиль.</p>
+            <button type="button" class="btn btn-primary" id="profile-login-btn">Войти / Зарегистрироваться</button>
+          </div>
+
+          <div id="profile-body" hidden>
+            <div class="profile-hero profile-panel">
+              <div class="profile-identity">
+                <div class="avatar-edit-wrap">
+                  <button type="button" class="avatar avatar-lg" id="profile-avatar" data-action="edit-avatar" aria-label="Аватар участника">К</button>
+                  <span class="avatar-edit-badge" id="profile-avatar-badge" aria-hidden="true" hidden>📷</span>
+                </div>
+                <div class="profile-identity-text">
+                  <div class="eyebrow" id="profile-eyebrow">Профиль участника</div>
+                  <h1 id="profile-title" class="profile-name">Участник</h1>
+                  <p id="profile-role-line" class="profile-role-line" hidden></p>
+                  <div class="profile-login-row">
+                    <span class="profile-login-label">Логин:</span>
+                    <button type="button" class="copy-login-btn" id="profile-copy-login" title="Нажмите, чтобы скопировать логин" aria-label="Скопировать логин">
+                      <code id="profile-login"></code>
+                      <span class="copy-icon" aria-hidden="true">⧉</span>
+                      <span class="copy-feedback" id="profile-copy-feedback" role="status" aria-live="polite"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="profile-hero-actions">
+                <button type="button" class="btn btn-outline" id="profile-edit-avatar-btn" data-action="edit-avatar">📷 Изменить аватар</button>
+                <button type="button" class="btn btn-outline" id="profile-copy-link">↗ Скопировать ссылку на профиль</button>
+                <button type="button" class="btn btn-primary" id="profile-add-friend" hidden>＋ Добавить в друзья</button>
+                <button type="button" class="btn btn-primary" id="profile-offer-job" hidden>💼 Предложить работу</button>
+                <button type="button" class="btn btn-ghost" id="profile-logout">Выйти</button>
+              </div>
+            </div>
+
+            <div class="profile-stats" aria-label="Статистика профиля">
+              <article class="profile-stat"><span class="profile-stat-label">В Краштесте с</span><strong class="profile-stat-value" id="profile-created">—</strong></article>
+              <article class="profile-stat"><span class="profile-stat-label">Опубликовано провалов</span><strong class="profile-stat-value" id="profile-failures">0</strong></article>
+              <article class="profile-stat"><span class="profile-stat-label">Полезных реакций</span><strong class="profile-stat-value" id="profile-likes">0</strong></article>
+              <article class="profile-stat"><span class="profile-stat-label">Друзей</span><strong class="profile-stat-value" id="profile-friends">0</strong></article>
+            </div>
+
+            <div id="profile-own-only">
+              <section class="profile-panel" aria-labelledby="profile-about-title">
+                <h2 id="profile-about-title" class="panel-title">О себе</h2>
+                <div class="field-head">
+                  <label for="profile-bio" class="form-label">Короткое описание</label>
+                  <span id="profile-counter" class="char-counter">0/200</span>
+                </div>
+                <textarea id="profile-bio" class="form-textarea" maxlength="200" rows="3"></textarea>
+              </section>
+
+              <section class="profile-panel career-panel" aria-labelledby="career-title">
+                <h2 id="career-title" class="panel-title">Карьерный профиль</h2>
+                <p class="form-note align-left">Эти поля показывают специализацию и грейд рядом с вашими историями и помогают работодателям понять контекст. Ссылки начинайте с https://</p>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="profile-display-name" class="form-label">Отображаемый ник</label>
+                    <input id="profile-display-name" class="form-input" maxlength="40" autocomplete="nickname">
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-specialization" class="form-label">Специализация</label>
+                    <input id="profile-specialization" class="form-input" maxlength="100" autocomplete="organization-title">
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-grade" class="form-label">Грейд</label>
+                    <input id="profile-grade" class="form-input" maxlength="40">
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-telegram" class="form-label">Telegram</label>
+                    <input id="profile-telegram" class="form-input" maxlength="50" aria-describedby="profile-telegram-hint">
+                    <p class="field-hint" id="profile-telegram-hint">Ник без @ или ссылка t.me</p>
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-github" class="form-label">GitHub</label>
+                    <input id="profile-github" class="form-input" type="url" inputmode="url">
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-linkedin" class="form-label">LinkedIn</label>
+                    <input id="profile-linkedin" class="form-input" type="url" inputmode="url">
+                  </div>
+                  <div class="form-group form-span-2">
+                    <label for="profile-resume" class="form-label">Резюме</label>
+                    <input id="profile-resume" class="form-input" type="url" inputmode="url">
+                  </div>
+                </div>
+                <label class="toggle-row">
+                  <input type="checkbox" id="profile-open-to-work" class="toggle-input">
+                  <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                  <span class="toggle-copy"><strong>Открыт(а) к предложениям о работе</strong><small>На ваших неанонимных историях появится кнопка «Предложить работу»</small></span>
+                </label>
+                <div class="settings-divider"></div>
+                <h3 class="settings-subtitle">Настройки аккаунта</h3>
+                <label class="toggle-row">
+                  <input type="checkbox" id="profile-verified" class="toggle-input">
+                  <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                  <span class="toggle-copy"><strong>Готов(а) верифицировать профиль</strong><small>Запрос на проверку личности для команды модерации. Публично не отображается.</small></span>
+                </label>
+                <div class="profile-save-row">
+                  <button id="profile-save" type="button" class="btn btn-primary">Сохранить профиль</button>
+                  <p id="profile-status" class="profile-status" role="status" aria-live="polite"></p>
+                </div>
+              </section>
+
+              <section class="profile-panel" aria-labelledby="analytics-title">
+                <div class="panel-head-row">
+                  <h2 id="analytics-title" class="panel-title">Аналитика автора</h2>
+                  <button type="button" class="hint-tip" data-tooltip="Сводка по вашим историям: сколько людей открыли разбор, отметили урок полезным и оставили комментарий." aria-label="Что показывает аналитика?">?</button>
+                </div>
+                <div class="analytics-grid" id="author-analytics"></div>
+                <div id="author-analytics-list" class="analytics-list"></div>
+              </section>
+            </div>
+
+            <div id="profile-public-view" hidden>
+              <section class="profile-panel" aria-labelledby="public-bio-title">
+                <h2 id="public-bio-title" class="panel-title">О себе</h2>
+                <p id="profile-bio-view" class="profile-bio-view"></p>
+              </section>
+              <section class="profile-panel" aria-labelledby="career-view-title">
+                <h2 id="career-view-title" class="panel-title">Карьерный профиль</h2>
+                <div id="career-view" class="career-view"></div>
+              </section>
+            </div>
+
+            <section class="profile-panel" aria-labelledby="achievements-title">
+              <div class="panel-head-row">
+                <h2 id="achievements-title" class="panel-title">Достижения</h2>
+                <span class="panel-hint" id="achievements-hint"></span>
+              </div>
+              <div class="achievement-list" id="achievement-list"></div>
+            </section>
+
+            <section class="profile-panel" id="profile-stories-panel" aria-labelledby="profile-stories-title" hidden>
+              <h2 id="profile-stories-title" class="panel-title">Опубликованные разборы</h2>
+              <div class="failures-grid" id="profile-stories"></div>
+            </section>
+
+            <div id="profile-friends-own">
+              <section class="profile-panel" aria-labelledby="friends-add-title">
+                <h2 id="friends-add-title" class="panel-title">Добавить друга</h2>
+                <p class="form-note align-left">Вставьте логин друга или ссылку на его профиль — цифры вручную перепечатывать не нужно.</p>
+                <label for="friend-login-input" class="form-label">Логин или ссылка на профиль друга</label>
+                <div class="inline-form" style="margin-top:6px">
+                  <input type="text" id="friend-login-input" class="form-input" maxlength="300">
+                  <button id="friend-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
+                </div>
+                <p id="friend-send-status" class="profile-status" role="status" aria-live="polite"></p>
+              </section>
+              <section class="profile-panel" aria-labelledby="friends-incoming-title">
+                <h2 id="friends-incoming-title" class="panel-title">Входящие заявки</h2>
+                <div id="friend-incoming"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ОБНОВЛЕНИЯ -->
+    <div id="section-updates" class="site-section" hidden>
+      <section class="updates-section" aria-labelledby="updates-title">
+        <div class="container container-profile">
+          <header class="section-header align-left">
+            <div class="eyebrow">Журнал изменений</div>
+            <h1 id="updates-title" class="section-title">Обновления сайта</h1>
+            <p class="section-subtitle">Что уже запустили и куда движемся дальше</p>
+          </header>
+          <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.2 · Жизненные провалы и аватары</span><span class="release-date">5 декабря 2026</span></div>
+            <h2>Не только про код: 7 категорий жизни и аватары участников</h2>
+            <ul class="release-list">
+              <li>Новые категории: 💔 Любовь и бывшие, 🤝 Дружба и доверие, 🏠 Семья и быт, 💼 Работа и карьера, 💸 Деньги и долги, 🧠 Себя не понял и 🌪️ Дичь и случай.</li>
+              <li>Аватары в профиле: загрузка фото с обрезкой в квадрат 256×256, эмодзи в один клик или цветные инициалы.</li>
+              <li>Поля ввода во всех формах очищены от текста-подсказки внутри — подписи и подсказки стоят снаружи полей.</li>
+              <li>Убрали оценку провала в рублях и блок потерь — важны сам опыт и выводы, а не сумма ущерба.</li>
+              <li>Форма больше не подсвечивает поля красным при открытии — ошибки появляются только после ввода слишком короткого текста или нажатия «Далее».</li>
+              <li>Сохранённые истории переехали во вкладку «⭐ Избранные», а заголовки больше не подчёркиваются красным.</li>
+              <li>Кнопка «Добавить провал» осталась только на главной и в «Музее провалов».</li>
+            </ul>
+          </article>
+          <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.1 · Краштест UX</span><span class="release-date">5 декабря 2026</span></div>
+            <h2>Структура истории, безопасные Грабли и страницы экспонатов</h2>
+            <ul class="release-list">
+              <li>Разбор всегда показывает «Контекст → Моё решение → Итог → Главный урок», урок выделен отдельной цитатой.</li>
+              <li>Форма разбита на два шага: теги, счётчики, предпросмотр и автосохранение черновика.</li>
+              <li>Поддержка Граблями вынесена из комментариев в отдельный блок с подтверждением списания.</li>
+              <li>У каждого провала есть своя страница <code>/fail/…</code>, избранное, жалобы, ответы в комментариях и похожие истории.</li>
+              <li>В профиле — копирование логина и ссылки, добавление в друзья из карточки автора и аналитика по историям.</li>
+            </ul>
+          </article>
+          <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.0</span><span class="release-date">4 декабря 2026</span></div>
+            <h2>Запуск КРАШТЕСТА</h2>
+            <p>Открыли музей провалов: структурированные истории, модерация, профиль автора, реакции, комментарии и «Грабли».</p>
+          </article>
+          <h2 class="roadmap-title">Дорожная карта</h2>
+          <div class="roadmap-list">
+            <article class="roadmap-card">
+              <div><h3>Подтверждённые карьерные контакты</h3><p>Модерируемые приглашения на интервью внутри платформы до обмена контактами.</p></div>
+              <button type="button" class="btn btn-outline roadmap-vote" data-roadmap-vote="recruiting">Поддержать · 5 🌾 <span>0</span></button>
+            </article>
+            <article class="roadmap-card">
+              <div><h3>Экскурсии по подборкам</h3><p>Тематические маршруты: «Пятничные релизы», «Первый найм», «Выгорание».</p></div>
+              <button type="button" class="btn btn-outline roadmap-vote" data-roadmap-vote="collections">Поддержать · 5 🌾 <span>0</span></button>
+            </article>
+            <article class="roadmap-card">
+              <div><h3>Уведомления о модерации и ответах</h3><p>Сообщения в Telegram, когда историю опубликовали или автору ответили.</p></div>
+              <button type="button" class="btn btn-outline roadmap-vote" data-roadmap-vote="notifications">Поддержать · 5 🌾 <span>0</span></button>
+            </article>
+          </div>
+          <p class="form-note">Голосование сохраняется локально, если серверная таблица голосов ещё не подключена.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="logo" data-route="home"><span class="logo-mark" aria-hidden="true">⚰️</span><span class="logo-text">КРАШТЕСТ</span></a>
+          <p>Не портфолио — честная база опыта, ошибок и выводов.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Разделы">
+          <h2>Разделы</h2>
+          <ul>
+            <li><a href="#gallery" data-section-link="failures">Музей провалов</a></li>
+            <li><button type="button" data-section-link="updates">Обновления</button></li>
+          </ul>
+        </nav>
+        <nav class="footer-nav" aria-label="Документы">
+          <h2>Документы</h2>
+          <ul>
+            <li><a href="rules.html">Правила публикации</a></li>
+            <li><button type="button" data-modal="privacy">Конфиденциальность</button></li>
+            <li><button type="button" data-modal="terms">Условия</button></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>© <span data-current-year>2026</span> КРАШТЕСТ · Не публикуй чужие персональные данные.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ФОРМА ДОБАВЛЕНИЯ: 2 ШАГА -->
+  <div class="modal-overlay submit-overlay" id="submit-overlay" role="dialog" aria-modal="true" aria-labelledby="submit-title" hidden>
+    <div class="modal modal-form">
+      <div class="modal-sticky-head">
+        <div>
+          <h2 id="submit-title" class="modal-title">Добавь свой провал</h2>
+          <p class="modal-subtitle">
+            История появится в музее <strong>после проверки модератором</strong>. Не указывайте чужие имена, контакты и секреты.
+            <a href="rules.html" target="_blank" rel="noopener">Правила</a> ·
+            <button type="button" class="link-btn" data-modal="privacy">Конфиденциальность</button>
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="submit-close" aria-label="Закрыть форму">&times;</button>
+      </div>
+
+      <div class="form-progress" aria-label="Прогресс заполнения">
+        <div class="progress-steps">
+          <button type="button" class="progress-step is-active" data-goto-step="1" aria-current="step">
+            <span class="progress-num">1</span><span>О провале</span>
+          </button>
+          <span class="progress-line" aria-hidden="true"><span id="form-progress-fill"></span></span>
+          <button type="button" class="progress-step" data-goto-step="2">
+            <span class="progress-num">2</span><span>Уроки и детали</span>
+          </button>
+        </div>
+        <div class="draft-bar">
+          <span id="draft-status" class="draft-status" role="status" aria-live="polite"></span>
+          <button type="button" class="link-btn draft-clear" id="draft-clear" hidden>Удалить черновик</button>
+        </div>
+      </div>
+
+      <form class="submit-form" id="submit-form" novalidate>
+        <input type="hidden" id="editing-failure-id" value="">
+
+        <!-- ШАГ 1 -->
+        <fieldset class="form-step" id="form-step-1" data-step="1">
+          <legend class="sr-only">Шаг 1. О провале</legend>
+
+          <div class="form-group" data-field-group="title">
+            <div class="field-head">
+              <label for="failure-title" class="form-label">
+                Название провала <span class="required" aria-hidden="true">*</span>
+                <button type="button" class="hint-tip" data-tooltip="Одна конкретная фраза: что именно пошло не так. Без общих слов вроде «тяжёлый день»." aria-label="Подсказка: название провала">?</button>
+              </label>
+              <span class="field-check" aria-hidden="true">✓</span>
+              <span class="char-counter" data-counter-for="failure-title">0/120</span>
+            </div>
+            <input type="text" id="failure-title" name="title" class="form-input" maxlength="120" minlength="8" required aria-required="true" aria-describedby="error-failure-title">
+            <p class="field-error" id="error-failure-title" hidden>Опишите суть в названии — минимум 8 символов.</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group" data-field-group="category">
+              <div class="field-head">
+                <label for="failure-category" class="form-label">Категория <span class="required" aria-hidden="true">*</span></label>
+                <span class="field-check" aria-hidden="true">✓</span>
+              </div>
+              <select id="failure-category" name="category" class="form-select" required aria-required="true" aria-describedby="error-failure-category">
+                <option value="" disabled hidden selected>Выберите категорию</option>
+                <option value="love">💔 Любовь и бывшие</option>
+                <option value="friendship">🤝 Дружба и доверие</option>
+                <option value="family">🏠 Семья и быт</option>
+                <option value="work">💼 Работа и карьера</option>
+                <option value="money">💸 Деньги и долги</option>
+                <option value="mind">🧠 Себя не понял (психология, выгорание, загоны, здоровье)</option>
+                <option value="chaos">🌪️ Дичь и случай (бытовые фейлы, тусовки, поездки)</option>
+              </select>
+              <p class="field-error" id="error-failure-category" hidden>Выберите основную категорию истории.</p>
+            </div>
+            <div class="form-group">
+              <div class="field-head">
+                <label for="failure-tags" class="form-label">
+                  Теги <span class="optional">(до 5)</span>
+                  <button type="button" class="hint-tip" data-tooltip="Короткие темы через запятую: python, выгорание, релиз. По ним другие найдут вашу историю в музее." aria-label="Подсказка: теги">?</button>
+                </label>
+              </div>
+              <input type="text" id="failure-tags" class="form-input" maxlength="120" aria-describedby="tags-hint">
+              <div class="tag-chips tag-chips-form" id="form-tag-chips"></div>
+              <p class="field-hint" id="tags-hint">Вводите через запятую — значок # добавится сам.</p>
+            </div>
+          </div>
+
+          <div class="form-group" data-field-group="context">
+            <div class="field-head">
+              <label for="failure-context" class="form-label">
+                Контекст: что происходило <span class="required" aria-hidden="true">*</span>
+                <button type="button" class="hint-tip" data-tooltip="Опишите исходную ситуацию: ваша роль, этап проекта, сроки и что было на кону до ошибки." aria-label="Подсказка: что писать в контексте">?</button>
+              </label>
+              <span class="field-check" aria-hidden="true">✓</span>
+              <span class="char-counter" data-counter-for="failure-context">0/2000</span>
+            </div>
+            <textarea id="failure-context" name="context" class="form-textarea" rows="4" maxlength="2000" minlength="20" required aria-required="true" aria-describedby="context-hint error-failure-context"></textarea>
+            <p class="field-hint" id="context-hint">Опишите ситуацию своими словами — называть компанию, чужие имена или адреса не обязательно.</p>
+            <p class="field-error" id="error-failure-context" hidden>Добавьте немного контекста — минимум 20 символов.</p>
+          </div>
+
+        </fieldset>
+
+        <!-- ШАГ 2 -->
+        <fieldset class="form-step" id="form-step-2" data-step="2" hidden>
+          <legend class="sr-only">Шаг 2. Уроки и детали</legend>
+
+          <div class="form-group" data-field-group="decision">
+            <div class="field-head">
+              <label for="failure-decision" class="form-label">
+                Моё решение / действие <span class="required" aria-hidden="true">*</span>
+                <button type="button" class="hint-tip" data-tooltip="Что именно вы сделали или решили? Опишите свой шаг честно — именно здесь начинается точка поломки." aria-label="Подсказка: моё решение">?</button>
+              </label>
+              <span class="field-check" aria-hidden="true">✓</span>
+              <span class="char-counter" data-counter-for="failure-decision">0/2000</span>
+            </div>
+            <textarea id="failure-decision" name="decision" class="form-textarea" rows="3" maxlength="2000" minlength="15" required aria-required="true" aria-describedby="error-failure-decision"></textarea>
+            <p class="field-error" id="error-failure-decision" hidden>Опишите действие или решение — минимум 15 символов.</p>
+          </div>
+
+          <div class="form-group" data-field-group="outcome">
+            <div class="field-head">
+              <label for="failure-outcome" class="form-label">
+                Итог / последствия <span class="required" aria-hidden="true">*</span>
+                <button type="button" class="hint-tip" data-tooltip="К чему привело решение: что сломалось, кого это затронуло и как удалось исправить ситуацию." aria-label="Подсказка: итог">?</button>
+              </label>
+              <span class="field-check" aria-hidden="true">✓</span>
+              <span class="char-counter" data-counter-for="failure-outcome">0/2000</span>
+            </div>
+            <textarea id="failure-outcome" name="outcome" class="form-textarea" rows="3" maxlength="2000" minlength="10" required aria-required="true" aria-describedby="error-failure-outcome"></textarea>
+            <p class="field-error" id="error-failure-outcome" hidden>Опишите последствия — минимум 10 символов.</p>
+          </div>
+
+          <div class="form-group" data-field-group="lesson">
+            <div class="field-head">
+              <label for="failure-lesson" class="form-label">
+                Главный урок <span class="required" aria-hidden="true">*</span>
+                <button type="button" class="hint-tip" data-tooltip="Главная ценность экспоната для читателя: какое правило, проверку или привычку вы изменили, чтобы это не повторилось." aria-label="Подсказка: зачем нужен главный урок">?</button>
+              </label>
+              <span class="field-check" aria-hidden="true">✓</span>
+              <span class="char-counter" data-counter-for="failure-lesson">0/2000</span>
+            </div>
+            <textarea id="failure-lesson" name="lesson" class="form-textarea" rows="3" maxlength="2000" minlength="10" required aria-required="true" aria-describedby="error-failure-lesson"></textarea>
+            <p class="field-error" id="error-failure-lesson" hidden>Сформулируйте вывод — минимум 10 символов.</p>
+          </div>
+
+          <div class="form-group">
+            <div class="field-head">
+              <label for="failure-photos" class="form-label">Фото или GIF <span class="optional">(до 5 файлов, GIF до 2 МБ)</span></label>
+            </div>
+            <input type="file" id="failure-photos" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+            <div id="photo-previews" class="photo-previews"></div>
+          </div>
+
+          <div class="publish-settings">
+            <span class="sub-label">Настройки публикации</span>
+            <label class="toggle-row">
+              <input type="checkbox" id="failure-anonymous" name="anonymous" class="toggle-input">
+              <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+              <span class="toggle-copy">
+                <strong>Скрыть имя и компанию в этой истории</strong>
+                <small>В музее вместо вашего профиля будет указано «Автор скрыт»</small>
+              </span>
+            </label>
+          </div>
+
+          <details class="preview-details" id="preview-details">
+            <summary>👁 Как будет выглядеть карточка</summary>
+            <div class="preview-body">
+              <p class="field-hint">Так ваш экспонат увидят в музее после модерации.</p>
+              <div id="form-card-preview"></div>
+            </div>
+          </details>
+        </fieldset>
+
+        <div class="form-actions-bar">
+          <button type="button" class="btn btn-ghost" id="form-back-btn" hidden>← Назад</button>
+          <div class="form-actions-right">
+            <button type="button" class="btn btn-outline" id="save-draft-btn">Сохранить черновик</button>
+            <button type="button" class="btn btn-primary" id="form-next-btn">Далее: уроки и детали →</button>
+            <button type="submit" class="btn btn-primary" id="submit-btn" hidden>
+              <span class="btn-text">Отправить на проверку</span>
+              <span class="btn-loader" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПРОСМОТРА / ИНФО -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal modal-detail" id="detail-modal-box">
+      <div class="modal-sticky-head">
+        <h2 id="modal-title" class="modal-title sr-only">Карточка провала</h2>
+        <div class="modal-head-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="modal-open-full" hidden>Открыть полностью ↗</button>
+          <button type="button" class="modal-close" id="modal-close" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ПОДЕЛИТЬСЯ (включая скачивание PNG) -->
+  <div class="modal-overlay" id="share-overlay" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
+    <div class="modal modal-compact">
+      <div class="modal-sticky-head">
+        <h3 id="share-title" class="modal-title">Поделиться историей</h3>
+        <button type="button" class="modal-close" id="share-close" aria-label="Закрыть">&times;</button>
+      </div>
+      <p class="share-story-title" id="share-story-title"></p>
+      <label for="share-url-input" class="form-label">Прямая ссылка на историю</label>
+      <div class="share-link-row">
+        <input type="text" class="form-input" id="share-url-input" readonly>
+        <button type="button" class="btn btn-primary" id="share-copy-btn">Копировать</button>
+      </div>
+      <div class="share-grid">
+        <button type="button" class="btn btn-outline" data-share-action="telegram">✈ Telegram</button>
+        <button type="button" class="btn btn-outline" data-share-action="vk">VK</button>
+        <button type="button" class="btn btn-outline" data-share-action="native" id="share-native-btn">↗ Другие приложения</button>
+        <button type="button" class="btn btn-outline" data-share-action="download">⬇ Скачать карточку (PNG)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПОДТВЕРЖДЕНИЕ (списание Граблей, удаление и т.д.) -->
+  <div class="modal-overlay" id="confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
+    <div class="modal modal-compact">
+      <h3 id="confirm-title" class="modal-title">Подтвердите действие</h3>
+      <p id="confirm-text" class="confirm-text"></p>
+      <div id="confirm-summary" class="confirm-summary" hidden></div>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">Отмена</button>
+        <button type="button" class="btn btn-primary" id="confirm-accept">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЖАЛОБА -->
+  <div class="modal-overlay" id="report-overlay" role="dialog" aria-modal="true" aria-labelledby="report-title" hidden>
+    <div class="modal modal-compact">
+      <div class="modal-sticky-head">
+        <h3 id="report-title" class="modal-title">Пожаловаться на историю</h3>
+        <button type="button" class="modal-close" id="report-close" aria-label="Закрыть">&times;</button>
+      </div>
+      <p class="modal-subtitle">Жалоба уйдёт модераторам. Автор истории не узнает, кто её отправил.</p>
+      <form id="report-form" class="stack-form">
+        <label class="form-label" for="report-reason">Причина</label>
+        <select id="report-reason" class="form-select" required>
+          <option value="personal_data">Чужие персональные данные</option>
+          <option value="defamation">Оскорбления или клевета</option>
+          <option value="secrets">Секреты, пароли или уязвимости</option>
+          <option value="spam">Спам или реклама</option>
+          <option value="fake">Вымышленная история</option>
+          <option value="other">Другое</option>
+        </select>
+        <label class="form-label" for="report-details">Комментарий модератору <span class="optional">(необязательно)</span></label>
+        <textarea id="report-details" class="form-textarea" rows="3" maxlength="500"></textarea>
+        <button type="submit" class="btn btn-primary btn-full">Отправить жалобу</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ПРЕДЛОЖИТЬ РАБОТУ -->
+  <div class="modal-overlay" id="job-overlay" role="dialog" aria-modal="true" aria-labelledby="job-title" hidden>
+    <div class="modal modal-compact">
+      <div class="modal-sticky-head">
+        <h3 id="job-title" class="modal-title">Предложить работу</h3>
+        <button type="button" class="modal-close" id="job-close" aria-label="Закрыть">&times;</button>
+      </div>
+      <div id="job-content"></div>
+    </div>
+  </div>
+
+  <!-- АВАТАР ПРОФИЛЯ -->
+  <div class="modal-overlay" id="avatar-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-dialog-title" hidden>
+    <div class="modal modal-compact">
+      <div class="modal-sticky-head">
+        <h3 id="avatar-dialog-title" class="modal-title">Аватар профиля</h3>
+        <button type="button" class="modal-close" id="avatar-close" data-autofocus aria-label="Закрыть">&times;</button>
+      </div>
+      <p class="modal-subtitle">Виден в шапке, на ваших открытых историях и в комментариях. В анонимных историях аватар скрыт.</p>
+      <input type="file" id="avatar-file-input" class="sr-only-file" accept="image/png,image/jpeg,image/webp,image/gif" tabindex="-1" aria-hidden="true">
+      <label class="avatar-preview-stage" id="avatar-dropzone" for="avatar-file-input" title="Нажмите или перетащите фото сюда">
+        <div class="avatar avatar-xl" id="avatar-modal-preview" aria-hidden="true">К</div>
+        <div class="avatar-preview-meta">
+          <strong id="avatar-modal-name">Участник</strong>
+          <span class="field-hint" style="margin:0">Нажмите на превью или перетащите фото сюда</span>
+          <span id="avatar-status" class="profile-status" role="status" aria-live="polite"></span>
+        </div>
+      </label>
+      <div class="avatar-upload-row">
+        <button type="button" class="btn btn-primary" id="avatar-upload-btn">⬆ Загрузить фото</button>
+        <button type="button" class="btn btn-outline" id="avatar-remove-btn">Убрать аватар</button>
+      </div>
+      <p class="field-hint">PNG, JPG, WebP или GIF до 8 МБ. Фото автоматически обрежется по центру в квадрат 256×256 и сожмётся.</p>
+      <div class="settings-divider"></div>
+      <span class="sub-label" style="margin-top:0">Или выберите эмодзи — применяется сразу</span>
+      <div class="emoji-grid" id="avatar-emoji-grid" role="group" aria-label="Эмодзи-аватары"></div>
+    </div>
+  </div>
+
+  <!-- ВХОД / РЕГИСТРАЦИЯ -->
+  <div class="modal-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <div class="modal modal-compact">
+      <div class="modal-sticky-head">
+        <h3 id="auth-title" class="modal-title">Вход / Регистрация</h3>
+        <button type="button" class="modal-close" id="auth-close" aria-label="Закрыть">&times;</button>
+      </div>
+      <p class="modal-subtitle" id="auth-subtitle">После входа черновик и баланс Граблей сохранятся.</p>
+      <form id="auth-form" class="stack-form">
+        <div>
+          <label class="form-label" for="auth-login">Логин</label>
+          <input type="text" id="auth-login" class="form-input" minlength="3" maxlength="40" autocomplete="username" required>
+        </div>
+        <div>
+          <label class="form-label" for="auth-password">Пароль</label>
+          <input type="password" id="auth-password" class="form-input" minlength="4" autocomplete="current-password" required>
+        </div>
+        <p class="field-error" id="auth-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full" id="auth-submit">Войти</button>
+        <div class="auth-divider"><span>или впервые здесь</span></div>
+        <button type="button" class="btn btn-outline btn-full" id="auth-register">Зарегистрироваться · +100 🌾</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ЛАЙТБОКС ФОТО -->
+  <div class="photo-lightbox" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Просмотр изображения" hidden>
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Закрыть изображение">&times;</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Предыдущее фото">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="Фото к истории">
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Следующее фото">›</button>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="script.js?v=1.2.8"></script>
+</body>
+</html>

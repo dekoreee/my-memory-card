@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Правила публикации — КРАШТЕСТ</title>
+  <meta name="description" content="Как работает модерация КРАШТЕСТА, что нельзя публиковать и как удалить свою историю.">
+  <script>if (location.protocol !== 'file:') { var b = document.createElement('base'); b.href = '/'; document.head.appendChild(b); }</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1.2.8">
+  <meta property="og:title" content="Правила КРАШТЕСТА">
+  <meta property="og:description" content="Модерация, запрещённый контент и удаление провалов.">
+  <meta property="og:type" content="article">
+</head>
+<body>
+  <header class="header">
+    <nav class="nav container" aria-label="Навигация">
+      <a href="/" class="logo" aria-label="КРАШТЕСТ — главная">
+        <span class="logo-mark" aria-hidden="true">⚰️</span>
+        <span class="logo-text">КРАШТЕСТ</span>
+      </a>
+      <div class="nav-actions">
+        <a href="/gallery" class="btn btn-outline">← В музей провалов</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="profile-section" aria-labelledby="rules-title">
+      <div class="container container-reading">
+        <header class="section-header align-left">
+          <div class="eyebrow">Документы проекта</div>
+          <h1 id="rules-title" class="section-title">Правила КРАШТЕСТА</h1>
+          <p class="section-subtitle">Музей хранит опыт и выводы, а не жалобы, секреты и чужие данные.</p>
+        </header>
+
+        <article class="profile-panel">
+          <h2 class="panel-title">Как работает модерация</h2>
+          <ul class="release-list">
+            <li>Кнопка «Отправить на проверку» не публикует историю сразу: новый провал получает статус «На проверке».</li>
+            <li>Модератор проверяет, что это реальный разбор по структуре «Контекст → Моё решение → Итог → Главный урок».</li>
+            <li>Только после ручного одобрения история появляется в общем музее и получает публичную ссылку <code>/fail/…</code>.</li>
+            <li>Пока идёт проверка, статус виден вам во вкладке «Мои провалы».</li>
+          </ul>
+        </article>
+
+        <article class="profile-panel">
+          <h2 class="panel-title">Что нельзя публиковать</h2>
+          <ul class="release-list">
+            <li>Персональные данные других людей: ФИО без согласия, телефоны, адреса, переписки.</li>
+            <li>Пароли, токены, ключи API, внутренние адреса и незакрытые уязвимости.</li>
+            <li>Оскорбления, угрозы, клевету и травлю людей или компаний.</li>
+            <li>Коммерческую тайну и материалы под NDA, которыми вы не вправе делиться.</li>
+            <li>Спам, рекламу и вымышленные истории без реального опыта.</li>
+          </ul>
+          <p class="form-note align-left">Увидели нарушение? Нажмите <strong>⋯ → Пожаловаться</strong> в правом верхнем углу карточки истории.</p>
+        </article>
+
+        <article class="profile-panel">
+          <h2 class="panel-title">Анонимность и Грабли</h2>
+          <ul class="release-list">
+            <li>Переключатель «Скрыть имя и компанию в этой истории» убирает ссылку на ваш профиль из публичной карточки.</li>
+            <li>Грабли — внутренняя игровая валюта благодарности, не деньги и не криптовалюта.</li>
+            <li>Перевод Граблей автору всегда требует отдельного подтверждения и никогда не списывается вместе с комментарием.</li>
+          </ul>
+        </article>
+
+        <article class="profile-panel">
+          <h2 class="panel-title">Как удалить свой провал</h2>
+          <ul class="release-list">
+            <li>Откройте свою историю под своим аккаунтом и выберите <strong>⋯ → Удалить историю</strong>.</li>
+            <li>Если доступ к аккаунту утрачен, передайте модератору ссылку на провал через администратора проекта и подтвердите авторство.</li>
+          </ul>
+        </article>
+
+        <div class="feature-actions">
+          <a href="/gallery" class="btn btn-primary">Перейти в музей провалов</a>
+          <a href="/" class="btn btn-outline">На главную</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom" style="border-top:none;padding-top:0">
+        <p>© <span data-current-year>2026</span> КРАШТЕСТ · Не публикуй чужие персональные данные.</p>
+      </div>
+    </div>
+  </footer>
+  <script>
+    document.querySelectorAll('[data-current-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
+  </script>
+</body>
+</html>
