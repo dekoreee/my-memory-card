@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, waitFor, tick, fill, registerUser } from './helpers.mjs';
 
+async function clickLogout(document, id = 'profile-logout') {
+  document.getElementById(id).click();
+  await waitFor(() => !document.getElementById('confirm-overlay').hidden);
+  document.getElementById('confirm-accept').click();
+  await tick();
+}
+
 test('парсинг тегов и логинов; старые поля цены провала полностью игнорируются', async (t) => {
   const app = await createApp();
   t.after(() => app.close());
@@ -622,8 +629,7 @@ test('друзья: заявка по ссылке на профиль и при
   const { document, window, origin } = app;
 
   await registerUser(app, 'alice_dev');
-  document.getElementById('profile-logout').click();
-  await tick();
+  await clickLogout(document, 'profile-logout');
 
   await registerUser(app, 'bob_dev');
   document.querySelector('.sidebar-link[data-section="profile"]').click();
@@ -632,8 +638,7 @@ test('друзья: заявка по ссылке на профиль и при
   document.getElementById('friend-send-btn').click();
   await waitFor(() => document.getElementById('friend-send-status').textContent.includes('отправлена'));
 
-  document.getElementById('profile-logout').click();
-  await tick();
+  await clickLogout(document, 'profile-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'alice_dev');
   fill(document, 'auth-password', 'secret1');
@@ -838,8 +843,7 @@ test('аватары: эмодзи, кроп фото 256×256, сохранен
   document.getElementById('profile-edit-avatar-btn').click();
   document.querySelector('#avatar-emoji-grid [data-emoji="🐙"]').click();
   await waitFor(() => document.querySelector('#nav-avatar .avatar-emoji')?.textContent === '🐙');
-  document.getElementById('profile-logout').click();
-  await tick();
+  await clickLogout(document, 'profile-logout');
 
   await registerUser(app, 'viewer_user');
   document.getElementById('nav-profile-btn').click();
@@ -860,8 +864,7 @@ test('аватары: эмодзи, кроп фото 256×256, сохранен
   assert.equal(document.getElementById('profile-avatar').disabled, true);
 
   // Возвращаемся за ava_user: заявка от viewer_user и сброс аватара к инициалам
-  document.getElementById('profile-logout').click();
-  await tick();
+  await clickLogout(document, 'profile-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'ava_user');
   fill(document, 'auth-password', 'secret1');
@@ -1153,8 +1156,7 @@ test('вкладка «Друзья» под профилем: заявки, б�
 
   // Автор регистрируется и выходит
   await registerUser(app, 'photo_author');
-  document.getElementById('profile-logout').click();
-  await tick();
+  await clickLogout(document, 'profile-logout');
 
   // Зритель отправляет заявку прямо со вкладки «Друзья»
   await registerUser(app, 'viewer_user');
@@ -1171,8 +1173,7 @@ test('вкладка «Друзья» под профилем: заявки, б�
   assert.match(document.getElementById('friends-outgoing-list').textContent, /photo_author/);
 
   // Автор видит бейдж заявки в меню и принимает на странице «Друзья»
-  document.getElementById('sidebar-logout').click();
-  await tick();
+  await clickLogout(document, 'sidebar-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'photo_author');
   fill(document, 'auth-password', 'secret1');
@@ -1187,8 +1188,7 @@ test('вкладка «Друзья» под профилем: заявки, б�
   assert.equal(document.getElementById('sidebar-friends-badge').hidden, true, 'бейдж погас после принятия');
 
   // Зритель заходит в «Друзья» по клику на статистику в профиле и видит свежее фото
-  document.getElementById('sidebar-logout').click();
-  await tick();
+  await clickLogout(document, 'sidebar-logout');
   document.getElementById('auth-btn').click();
   fill(document, 'auth-login', 'viewer_user');
   fill(document, 'auth-password', 'secret1');
@@ -1333,5 +1333,42 @@ test('везде нет лимитов символов: 5000 знаков в и
   ta2.dispatchEvent(new window.Event('input', { bubbles: true }));
   document.querySelector('#modal-content [data-comment-form]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await waitFor(() => Boolean([...document.querySelectorAll('#modal-content .comment-text')].some((el) => el.textContent.length === longComment.trim().length)));
+  assert.equal(app.errors.length, 0);
+});
+
+test('выход из аккаунта спрашивает подтверждение: «Остаться» и Esc не выходят, «Да, выйти» — выходит', async (t) => {
+  const app = await createApp();
+  t.after(() => app.close());
+  const { document, window } = app;
+  await registerUser(app, 'stay_user');
+
+  // 1. Клик «Выйти» в профиле → окно подтверждения, аккаунт пока на месте
+  document.getElementById('profile-logout').click();
+  await waitFor(() => !document.getElementById('confirm-overlay').hidden);
+  assert.match(document.getElementById('confirm-title').textContent, /Выйти из аккаунта/);
+  assert.equal(document.getElementById('confirm-accept').textContent, 'Да, выйти');
+  assert.equal(document.getElementById('confirm-cancel').textContent, 'Остаться');
+  assert.equal(window.Krashtest.getState().currentUser?.login, 'stay_user', 'до подтверждения пользователь всё ещё в аккаунте');
+
+  // 2. «Остаться» закрывает окно и оставляет в аккаунте
+  document.getElementById('confirm-cancel').click();
+  await tick();
+  assert.equal(document.getElementById('confirm-overlay').hidden, true);
+  assert.equal(window.Krashtest.getState().currentUser?.login, 'stay_user');
+
+  // 3. Из бокового меню «Выйти из аккаунта» → Esc отменяет выход
+  document.getElementById('sidebar-logout').click();
+  await waitFor(() => !document.getElementById('confirm-overlay').hidden);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.equal(document.getElementById('confirm-overlay').hidden, true);
+  assert.equal(window.Krashtest.getState().currentUser?.login, 'stay_user');
+
+  // 4. «Да, выйти» действительно выходит
+  document.getElementById('sidebar-logout').click();
+  await waitFor(() => !document.getElementById('confirm-overlay').hidden);
+  document.getElementById('confirm-accept').click();
+  await waitFor(() => window.Krashtest.getState().currentUser === null);
+  assert.equal(document.getElementById('sidebar-logout').hidden, true);
   assert.equal(app.errors.length, 0);
 });

@@ -2818,8 +2818,21 @@
     return u;
   }
 
-  function logout() {
+  async function logout() {
+    if (!currentUser) return;
     if (formTouched && !editingId && !isFormEmpty()) saveDraft({ silent: true });
+    const ok = await askConfirm({
+      title: 'Выйти из аккаунта?',
+      text: 'Точно хотите выйти? Черновики и избранное останутся на этом устройстве — войти снова можно в любой момент.',
+      confirmText: 'Да, выйти',
+      cancelText: 'Остаться',
+      danger: true,
+    });
+    if (!ok) return;
+    performLogout();
+  }
+
+  function performLogout() {
     avatarSaveSeq++;
     currentUser = null;
     friendRemoteCache = [];

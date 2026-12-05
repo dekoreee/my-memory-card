@@ -80,14 +80,14 @@ test('клиентский код не обращается к localhost/127.0.0
   assert.ok(!/сколько это стоило/i.test(js), 'в мета-описании по умолчанию нет цены провала');
 });
 
-test('версии кэша синхронны (v1.3.4) и нигде нет лимитов символов', async () => {
+test('версии кэша синхронны (v1.3.5) и нигде нет лимитов символов', async () => {
   const index = await readFile(path.join(ROOT, 'index.html'), 'utf8');
   const rules = await readFile(path.join(ROOT, 'rules.html'), 'utf8');
   const js = await readFile(path.join(ROOT, 'script.js'), 'utf8');
   const sql = await readFile(path.join(ROOT, 'supabase/migrations/20261205_ux_upgrade.sql'), 'utf8');
-  assert.match(index, /style\.css\?v=1\.3\.4/);
-  assert.match(index, /script\.js\?v=1\.3\.4/);
-  assert.match(rules, /style\.css\?v=1\.3\.4/);
+  assert.match(index, /style\.css\?v=1\.3\.5/);
+  assert.match(index, /script\.js\?v=1\.3\.5/);
+  assert.match(rules, /style\.css\?v=1\.3\.5/);
   for (const [name, src] of [['index.html', index], ['rules.html', rules], ['script.js', js]]) {
     assert.ok(!/\b(?:maxlength|minlength)\s*=|\bmaxLength\b|\bminLength\b/i.test(src), `в ${name} нет лимитов длины полей`);
   }
