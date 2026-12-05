@@ -21,7 +21,7 @@ test('парсинг тегов и логинов; старые поля цен�
   assert.equal(legacy.moneyEstimate, undefined);
   assert.equal(legacy.nonmaterialLoss, undefined);
 
-  assert.deepEqual([...parseTags('#Python, выгорание, python, c++, <script>, a')], ['python', 'выгорание', 'c++', 'script']);
+  assert.deepEqual([...parseTags('#Python, выгорание, python, c++, <script>, a')], ['python', 'выгорание', 'c++', 'script', 'a']);
   assert.equal(extractLogin('http://localhost:4173/u/8734627868'), '8734627868');
   assert.equal(extractLogin('8734627868'), '8734627868');
 });
@@ -409,14 +409,14 @@ test('форма: 2 шага, необязательные деньги, счё�
   fill(document, 'failure-tags', 'rabbitmq, релиз');
   fill(document, 'failure-context', 'Backend-разработчик в банке, готовили ночной релиз платёжного шлюза.');
   assert.ok(document.querySelector('[data-field-group="title"]').classList.contains('is-valid'), 'зелёная галочка');
-  assert.equal(document.querySelector('[data-counter-for="failure-title"]').textContent, `${'Уронил очередь сообщений перед релизом'.length}/120`);
+  assert.equal(document.querySelector('[data-counter-for="failure-title"]').textContent, String('Уронил очередь сообщений перед релизом'.length));
 
   document.getElementById('form-next-btn').click();
   await tick();
   assert.equal(document.getElementById('form-step-2').hidden, false);
 
   fill(document, 'failure-decision', 'Пересоздал vhost без проверки неподтверждённых сообщений.');
-  assert.equal(document.querySelector('[data-counter-for="failure-decision"]').textContent.endsWith('/2000'), true);
+  assert.equal(document.querySelector('[data-counter-for="failure-decision"]').textContent, String('Пересоздал vhost без проверки неподтверждённых сообщений.'.length));
   fill(document, 'failure-outcome', 'Часть задач на уведомления потерялась, догоняли вручную 3 часа.');
   fill(document, 'failure-lesson', 'Сначала переводим consumers в drain и проверяем ready/unacked метрики.');
 
@@ -985,7 +985,7 @@ test('Telegram UX на ПК: двухпанельный музей, чат-ко�
   assert.equal(document.body.classList.contains('tg-split'), true);
   assert.equal(otherCard.classList.contains('is-current'), true);
 
-  // 3. Чат-ввод: кнопка активируется от 2 символов, Enter отправляет, поле очищается
+  // 3. Чат-ввод: кнопка активируется уже от 1 символа, Enter отправляет, поле очищается
   await waitFor(() => Boolean(document.querySelector('#modal-content [data-comment-input]')));
   const box = document.getElementById('detail-modal-box');
   box.scrollTop = 240;
@@ -1258,5 +1258,78 @@ test('прямой заход на /friends для гостя и публика�
   await waitFor(() => document.getElementById('submit-overlay').hidden);
   assert.equal(window.Krashtest.getState().currentView, 'mine');
   assert.match(document.querySelector('#failures-grid .failure-card').textContent, /На проверке/);
+  assert.equal(app.errors.length, 0);
+});
+
+test('везде нет лимитов символов: 5000 знаков в истории, 2500 в комментарии, 600 в био, логин и пароль от 1 символа', async (t) => {
+  const app = await createApp();
+  t.after(() => app.close());
+  const { document, window } = app;
+
+  // 1. Регистрация с односимвольными логином и паролем
+  document.getElementById('auth-btn').click();
+  await tick();
+  fill(document, 'auth-login', 'x');
+  fill(document, 'auth-password', '1');
+  document.getElementById('auth-register').click();
+  await waitFor(() => window.Krashtest.getState().currentUser?.login === 'x');
+
+  // 2. История длиной 5000+ символов не обрезается ни в поле, ни при сохранении
+  const longText = 'Очень подробный разбор ситуации без ограничений длины. '.repeat(110); // > 5000 символов
+  document.querySelector('.hero [data-open-submit]').click();
+  await tick();
+  fill(document, 'failure-title', 'Д'.repeat(400));
+  assert.equal(document.getElementById('failure-title').value.length, 400, 'название длиннее 120 символов не обрезано');
+  fill(document, 'failure-category', 'work');
+  fill(document, 'failure-context', longText);
+  assert.equal(document.getElementById('failure-context').value.length, longText.length);
+  assert.equal(document.querySelector('[data-counter-for="failure-context"]').textContent.includes('/'), false, 'нет знаменателя лимита');
+  document.getElementById('form-next-btn').click();
+  await tick();
+  assert.equal(document.getElementById('form-step-2').hidden, false);
+  fill(document, 'failure-decision', longText);
+  fill(document, 'failure-outcome', 'Итог');
+  fill(document, 'failure-lesson', 'Урок');
+  document.getElementById('submit-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await waitFor(() => document.getElementById('submit-overlay').hidden);
+  const savedList = JSON.parse(window.localStorage.getItem('anti_portfolio_local_failures_v1'));
+  const mine = savedList.find((f) => f.user_login === 'x');
+  assert.equal(mine.context.length, longText.trim().length, 'контекст сохранён целиком');
+  assert.equal(mine.decision.length, longText.trim().length, 'решение сохранено целиком');
+  assert.equal(mine.title.length, 400, 'длинное название сохранено целиком');
+
+  // 3. Био профиля длиннее 200 символов сохраняется полностью
+  document.querySelector('.sidebar-link[data-section="profile"]').click();
+  await waitFor(() => !document.getElementById('profile-body').hidden);
+  const longBio = 'О себе подробно. '.repeat(50); // 800 символов
+  fill(document, 'profile-bio', longBio);
+  fill(document, 'profile-display-name', 'И'.repeat(90));
+  document.getElementById('profile-save').click();
+  await waitFor(() => /Сохранено|сохранён/.test(document.getElementById('profile-status').textContent));
+  assert.equal(document.getElementById('profile-title').textContent.length, 90);
+  assert.equal(document.getElementById('profile-bio').value.length, longBio.trim().length);
+  const storedUsers = JSON.parse(window.localStorage.getItem('anti_portfolio_local_users_v1'));
+  assert.equal(storedUsers.x.bio.length, longBio.trim().length, 'био в 800 символов сохранилось без обрезки до 200');
+
+  // 4. Комментарий из 1 символа отправляется, а комментарий на 2500 символов не режется
+  document.querySelector('.sidebar-link[data-section="failures"]').click();
+  await tick();
+  document.querySelector('.view-tab[data-view="all"]').click();
+  await tick();
+  document.querySelector('#failures-grid .failure-card[data-card-id]').click();
+  await waitFor(() => Boolean(document.querySelector('#modal-content [data-comment-input]')));
+  const ta = document.querySelector('#modal-content [data-comment-input]');
+  ta.value = '+';
+  ta.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(document.querySelector('#modal-content [data-comment-send]').disabled, false, 'один символ активирует отправку');
+  ta.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+  await waitFor(() => Boolean([...document.querySelectorAll('#modal-content .comment-text')].some((el) => el.textContent === '+')));
+
+  const longComment = 'Комментарий без потолка! '.repeat(110); // 2750 символов
+  const ta2 = document.querySelector('#modal-content [data-comment-input]');
+  ta2.value = longComment;
+  ta2.dispatchEvent(new window.Event('input', { bubbles: true }));
+  document.querySelector('#modal-content [data-comment-form]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await waitFor(() => Boolean([...document.querySelectorAll('#modal-content .comment-text')].some((el) => el.textContent.length === longComment.trim().length)));
   assert.equal(app.errors.length, 0);
 });

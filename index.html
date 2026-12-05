@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.3.1">
+  <link rel="stylesheet" href="style.css?v=1.3.2">
   <link rel="canonical" id="meta-canonical" href="/">
   <meta property="og:site_name" content="КРАШТЕСТ">
   <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
@@ -330,9 +330,9 @@
                 <h2 id="profile-about-title" class="panel-title">О себе</h2>
                 <div class="field-head">
                   <label for="profile-bio" class="form-label">Короткое описание</label>
-                  <span id="profile-counter" class="char-counter">0/200</span>
+                  <span id="profile-counter" class="char-counter">0</span>
                 </div>
-                <textarea id="profile-bio" class="form-textarea" maxlength="200" rows="3"></textarea>
+                <textarea id="profile-bio" class="form-textarea" rows="3"></textarea>
               </section>
 
               <section class="profile-panel career-panel" aria-labelledby="career-title">
@@ -341,19 +341,19 @@
                 <div class="form-grid">
                   <div class="form-group">
                     <label for="profile-display-name" class="form-label">Отображаемый ник</label>
-                    <input id="profile-display-name" class="form-input" maxlength="40" autocomplete="nickname">
+                    <input id="profile-display-name" class="form-input" autocomplete="nickname">
                   </div>
                   <div class="form-group">
                     <label for="profile-specialization" class="form-label">Специализация</label>
-                    <input id="profile-specialization" class="form-input" maxlength="100" autocomplete="organization-title">
+                    <input id="profile-specialization" class="form-input" autocomplete="organization-title">
                   </div>
                   <div class="form-group">
                     <label for="profile-grade" class="form-label">Грейд</label>
-                    <input id="profile-grade" class="form-input" maxlength="40">
+                    <input id="profile-grade" class="form-input">
                   </div>
                   <div class="form-group">
                     <label for="profile-telegram" class="form-label">Telegram</label>
-                    <input id="profile-telegram" class="form-input" maxlength="50" aria-describedby="profile-telegram-hint">
+                    <input id="profile-telegram" class="form-input" aria-describedby="profile-telegram-hint">
                     <p class="field-hint" id="profile-telegram-hint">Ник без @ или ссылка t.me</p>
                   </div>
                   <div class="form-group">
@@ -427,7 +427,7 @@
                 <p class="form-note align-left">Вставьте логин друга или ссылку на его профиль — цифры вручную перепечатывать не нужно.</p>
                 <label for="friend-login-input" class="form-label">Логин или ссылка на профиль друга</label>
                 <div class="inline-form" style="margin-top:6px">
-                  <input type="text" id="friend-login-input" class="form-input" maxlength="300">
+                  <input type="text" id="friend-login-input" class="form-input">
                   <button id="friend-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
                 </div>
                 <p id="friend-send-status" class="profile-status" role="status" aria-live="polite"></p>
@@ -475,7 +475,7 @@
               <h2 id="friends-add-page-title" class="panel-title">Добавить друга</h2>
               <label for="friends-login-input" class="form-label">Логин или ссылка на профиль друга</label>
               <div class="inline-form friends-add-row">
-                <input type="text" id="friends-login-input" class="form-input" maxlength="300" aria-describedby="friends-add-hint friends-send-status">
+                <input type="text" id="friends-login-input" class="form-input" aria-describedby="friends-add-hint friends-send-status">
                 <button id="friends-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
               </div>
               <div class="friends-add-foot">
@@ -517,6 +517,16 @@
             <h1 id="updates-title" class="section-title">Обновления сайта</h1>
             <p class="section-subtitle">Что уже запустили и куда движемся дальше</p>
           </header>
+          <article class="release-card">
+            <div class="release-meta"><span class="release-version">Версия 1.3.2 · Без лимитов символов</span><span class="release-date">5 декабря 2026</span></div>
+            <h2>Пишите сколько хотите — ни минимумов, ни максимумов</h2>
+            <ul class="release-list">
+              <li>Полностью убраны лимиты символов во всех полях сайта: истории, комментарии, профиль и «О себе», карьерные поля, теги, жалобы и предложения работы.</li>
+              <li>Счётчики показывают только количество набранных символов — без «/2000» и обрезки длинного текста при вставке.</li>
+              <li>Комментарий можно отправить даже из одного символа или эмодзи; теги из одной буквы (например, #c или #r) тоже работают.</li>
+              <li>В миграции Supabase сняты серверные ограничения длины (char_length) в жалобах и предложениях работы, текстовые колонки приводятся к типу text без лимита.</li>
+            </ul>
+          </article>
           <article class="release-card">
             <div class="release-meta"><span class="release-version">Версия 1.3.1 · Друзья и свободная длина</span><span class="release-date">5 декабря 2026</span></div>
             <h2>Отдельный раздел «Друзья» и никаких минимумов символов</h2>
@@ -688,9 +698,9 @@
                 <button type="button" class="hint-tip" data-tooltip="Одна конкретная фраза: что именно пошло не так. Без общих слов вроде «тяжёлый день»." aria-label="Подсказка: название провала">?</button>
               </label>
               <span class="field-check" aria-hidden="true">✓</span>
-              <span class="char-counter" data-counter-for="failure-title">0/120</span>
+              <span class="char-counter" data-counter-for="failure-title">0</span>
             </div>
-            <input type="text" id="failure-title" name="title" class="form-input" maxlength="120" required aria-required="true" aria-describedby="error-failure-title">
+            <input type="text" id="failure-title" name="title" class="form-input" required aria-required="true" aria-describedby="error-failure-title">
             <p class="field-error" id="error-failure-title" hidden>Напишите название провала — можно одной короткой фразой.</p>
           </div>
 
@@ -719,7 +729,7 @@
                   <button type="button" class="hint-tip" data-tooltip="Короткие темы через запятую: python, выгорание, релиз. По ним другие найдут вашу историю в музее." aria-label="Подсказка: теги">?</button>
                 </label>
               </div>
-              <input type="text" id="failure-tags" class="form-input" maxlength="120" aria-describedby="tags-hint">
+              <input type="text" id="failure-tags" class="form-input" aria-describedby="tags-hint">
               <div class="tag-chips tag-chips-form" id="form-tag-chips"></div>
               <p class="field-hint" id="tags-hint">Вводите через запятую — значок # добавится сам.</p>
             </div>
@@ -732,9 +742,9 @@
                 <button type="button" class="hint-tip" data-tooltip="Опишите исходную ситуацию: ваша роль, этап проекта, сроки и что было на кону до ошибки." aria-label="Подсказка: что писать в контексте">?</button>
               </label>
               <span class="field-check" aria-hidden="true">✓</span>
-              <span class="char-counter" data-counter-for="failure-context">0/2000</span>
+              <span class="char-counter" data-counter-for="failure-context">0</span>
             </div>
-            <textarea id="failure-context" name="context" class="form-textarea" rows="4" maxlength="2000" required aria-required="true" aria-describedby="context-hint error-failure-context"></textarea>
+            <textarea id="failure-context" name="context" class="form-textarea" rows="4" required aria-required="true" aria-describedby="context-hint error-failure-context"></textarea>
             <p class="field-hint" id="context-hint">Опишите ситуацию своими словами любой длины — называть компанию, чужие имена или адреса не обязательно.</p>
             <p class="field-error" id="error-failure-context" hidden>Опишите ситуацию — можно совсем коротко.</p>
           </div>
@@ -752,9 +762,9 @@
                 <button type="button" class="hint-tip" data-tooltip="Что именно вы сделали или решили? Опишите свой шаг честно — именно здесь начинается точка поломки." aria-label="Подсказка: моё решение">?</button>
               </label>
               <span class="field-check" aria-hidden="true">✓</span>
-              <span class="char-counter" data-counter-for="failure-decision">0/2000</span>
+              <span class="char-counter" data-counter-for="failure-decision">0</span>
             </div>
-            <textarea id="failure-decision" name="decision" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-decision"></textarea>
+            <textarea id="failure-decision" name="decision" class="form-textarea" rows="3" required aria-required="true" aria-describedby="error-failure-decision"></textarea>
             <p class="field-error" id="error-failure-decision" hidden>Напишите, что сделали или решили — любой длины.</p>
           </div>
 
@@ -765,9 +775,9 @@
                 <button type="button" class="hint-tip" data-tooltip="К чему привело решение: что сломалось, кого это затронуло и как удалось исправить ситуацию." aria-label="Подсказка: итог">?</button>
               </label>
               <span class="field-check" aria-hidden="true">✓</span>
-              <span class="char-counter" data-counter-for="failure-outcome">0/2000</span>
+              <span class="char-counter" data-counter-for="failure-outcome">0</span>
             </div>
-            <textarea id="failure-outcome" name="outcome" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-outcome"></textarea>
+            <textarea id="failure-outcome" name="outcome" class="form-textarea" rows="3" required aria-required="true" aria-describedby="error-failure-outcome"></textarea>
             <p class="field-error" id="error-failure-outcome" hidden>Напишите, к чему это привело — можно в одной фразе.</p>
           </div>
 
@@ -778,9 +788,9 @@
                 <button type="button" class="hint-tip" data-tooltip="Главная ценность экспоната для читателя: какое правило, проверку или привычку вы изменили, чтобы это не повторилось." aria-label="Подсказка: зачем нужен главный урок">?</button>
               </label>
               <span class="field-check" aria-hidden="true">✓</span>
-              <span class="char-counter" data-counter-for="failure-lesson">0/2000</span>
+              <span class="char-counter" data-counter-for="failure-lesson">0</span>
             </div>
-            <textarea id="failure-lesson" name="lesson" class="form-textarea" rows="3" maxlength="2000" required aria-required="true" aria-describedby="error-failure-lesson"></textarea>
+            <textarea id="failure-lesson" name="lesson" class="form-textarea" rows="3" required aria-required="true" aria-describedby="error-failure-lesson"></textarea>
             <p class="field-error" id="error-failure-lesson" hidden>Сформулируйте главный вывод — можно одним предложением.</p>
           </div>
 
@@ -898,7 +908,7 @@
           <option value="other">Другое</option>
         </select>
         <label class="form-label" for="report-details">Комментарий модератору <span class="optional">(необязательно)</span></label>
-        <textarea id="report-details" class="form-textarea" rows="3" maxlength="500"></textarea>
+        <textarea id="report-details" class="form-textarea" rows="3"></textarea>
         <button type="submit" class="btn btn-primary btn-full">Отправить жалобу</button>
       </form>
     </div>
@@ -954,11 +964,11 @@
       <form id="auth-form" class="stack-form">
         <div>
           <label class="form-label" for="auth-login">Логин</label>
-          <input type="text" id="auth-login" class="form-input" minlength="3" maxlength="40" autocomplete="username" required>
+          <input type="text" id="auth-login" class="form-input" autocomplete="username" required>
         </div>
         <div>
           <label class="form-label" for="auth-password">Пароль</label>
-          <input type="password" id="auth-password" class="form-input" minlength="4" autocomplete="current-password" required>
+          <input type="password" id="auth-password" class="form-input" autocomplete="current-password" required>
         </div>
         <p class="field-error" id="auth-error" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary btn-full" id="auth-submit">Войти</button>
@@ -985,6 +995,6 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="script.js?v=1.3.1"></script>
+  <script src="script.js?v=1.3.2"></script>
 </body>
 </html>

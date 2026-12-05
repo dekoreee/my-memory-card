@@ -145,9 +145,8 @@
         .trim()
         .replace(/^#+/, '')
         .toLowerCase()
-        .replace(/[^\p{L}\p{N}_+\-.]/gu, '')
-        .slice(0, 24);
-      if (tag.length >= 2 && !seen.has(tag)) {
+        .replace(/[^\p{L}\p{N}_+\-.]/gu, '');
+      if (tag.length >= 1 && !seen.has(tag)) {
         seen.add(tag);
         result.push(tag);
         if (result.length >= 5) break;
@@ -169,7 +168,7 @@
 
   function telegramHandle(value) {
     const raw = String(value || '').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@/, '').split('/')[0];
-    return /^[a-zA-Z0-9_]{3,32}$/.test(raw) ? raw : '';
+    return /^[a-zA-Z0-9_]+$/.test(raw) ? raw : '';
   }
 
   function isSafeImageSrc(src) {
@@ -1459,13 +1458,13 @@
           </div>
           <label class="form-label tg-composer-label">Ваш комментарий
             <div class="tg-composer-row">
-              <textarea class="form-textarea tg-composer-input" rows="1" maxlength="1000" data-comment-input required></textarea>
+              <textarea class="form-textarea tg-composer-input" rows="1" data-comment-input required></textarea>
               <button type="submit" class="tg-send-btn" data-comment-send disabled aria-label="Отправить комментарий" title="Отправить (Enter или Ctrl+Enter)">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
               </button>
             </div>
           </label>
-          <div class="tg-composer-foot"><span>Enter — отправить · Shift+Enter — перенос строки</span><span data-comment-counter>0/1000</span></div>
+          <div class="tg-composer-foot"><span>Enter — отправить · Shift+Enter — перенос строки</span></div>
         </form>`
         : `<div class="comment-guest-box"><span>Войдите, чтобы обсудить разбор — имя подставится из профиля.</span><button type="button" class="btn btn-primary btn-sm" data-action="open-auth">Войти</button></div>`}
     </section>`;
@@ -1481,9 +1480,7 @@
     if (!ta) return;
     const form = ta.closest('[data-comment-form]');
     const send = form?.querySelector('[data-comment-send]');
-    if (send && !form.dataset.sending) send.disabled = ta.value.trim().length < 2;
-    const counter = form?.querySelector('[data-comment-counter]');
-    if (counter) counter.textContent = `${ta.value.length}/1000`;
+    if (send && !form.dataset.sending) send.disabled = ta.value.trim().length < 1;
   }
 
   function syncCommentComposer(scope = document) {
@@ -1856,7 +1853,7 @@
     const textarea = form.querySelector('[data-comment-input]');
     const anon = form.querySelector('[data-comment-anon]')?.checked || false;
     const text = textarea.value.trim();
-    if (text.length < 2) { showToast('Напишите хотя бы пару символов.', 'error'); textarea.focus(); return; }
+    if (!text) { showToast('Напишите комментарий.', 'error'); textarea.focus(); return; }
     const submitBtn = form.querySelector('[type="submit"]');
     if (form.dataset.sending === '1') return;
     form.dataset.sending = '1';
@@ -1866,7 +1863,7 @@
     const extended = {
       failure_id: isRemoteId(failureId) && /^\d+$/.test(failureId) ? Number(failureId) : failureId,
       author,
-      text: text.slice(0, 1000),
+      text,
       user_login: anon ? null : currentUser.login,
       anonymous: anon,
       parent_id: replyTarget?.id || null,
@@ -2127,7 +2124,7 @@
     const record = {
       failure_id: reportFailureId,
       reason: $('report-reason').value,
-      details: $('report-details').value.trim().slice(0, 500),
+      details: $('report-details').value.trim(),
       reporter_login: currentUser?.login || null,
       created_at: new Date().toISOString(),
     };
@@ -2167,9 +2164,9 @@
     $('job-content').innerHTML = `<p class="modal-subtitle">${escapeHtml(name)} открыт(а) к предложениям. Пишите по делу: роль, формат, вилка и ссылка на вакансию экономят время обеим сторонам.</p>
       ${links.length ? `<div class="career-links" style="margin-bottom:16px">${links.map((l) => `<a class="career-link" href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join('')}</div>` : ''}
       <form class="stack-form" id="job-offer-form" data-login="${escapeHtml(login || '')}" data-failure-id="${escapeHtml(failureId || '')}">
-        <div><label class="form-label" for="job-company">Компания и роль</label><input id="job-company" class="form-input" maxlength="120" required></div>
-        <div><label class="form-label" for="job-contact">Ваш контакт для ответа</label><input id="job-contact" class="form-input" maxlength="120" aria-describedby="job-contact-hint" required><p class="field-hint" id="job-contact-hint">Telegram или email</p></div>
-        <div><label class="form-label" for="job-message">Коротко о предложении</label><textarea id="job-message" class="form-textarea" rows="3" maxlength="800" aria-describedby="job-message-hint" required></textarea><p class="field-hint" id="job-message-hint">Команда, задачи и чем зацепил разбор${f ? ` «${escapeHtml(truncate(f.title, 50))}»` : ''}</p></div>
+        <div><label class="form-label" for="job-company">Компания и роль</label><input id="job-company" class="form-input" required></div>
+        <div><label class="form-label" for="job-contact">Ваш контакт для ответа</label><input id="job-contact" class="form-input" aria-describedby="job-contact-hint" required><p class="field-hint" id="job-contact-hint">Telegram или email</p></div>
+        <div><label class="form-label" for="job-message">О предложении</label><textarea id="job-message" class="form-textarea" rows="3" aria-describedby="job-message-hint" required></textarea><p class="field-hint" id="job-message-hint">Команда, задачи и чем зацепил разбор${f ? ` «${escapeHtml(truncate(f.title, 50))}»` : ''}</p></div>
         <button type="submit" class="btn btn-primary btn-full">${links.length ? 'Скопировать текст обращения' : 'Оставить заявку автору'}</button>
         <p class="field-hint">${links.length ? 'Текст скопируется в буфер — вставьте его в открытый чат автору.' : 'Заявка сохранится и будет передана автору при подключении внутренних уведомлений. Личные данные автора не раскрываются.'}</p>
       </form>`;
@@ -2243,10 +2240,9 @@
     document.querySelectorAll('[data-counter-for]').forEach((counter) => {
       const input = $(counter.dataset.counterFor);
       if (!input) return;
-      const max = Number(input.getAttribute('maxlength')) || 2000;
-      const len = input.value.length;
-      counter.textContent = `${len}/${max}`;
-      counter.classList.toggle('is-near-limit', len >= max * 0.9);
+      counter.textContent = formatNumber(input.value.length);
+      counter.title = 'Набрано символов — без ограничений длины';
+      counter.classList.remove('is-near-limit');
     });
   }
 
@@ -2739,8 +2735,8 @@
     const errorEl = $('auth-error');
     const fail = (msg) => { errorEl.textContent = msg; errorEl.hidden = false; };
     errorEl.hidden = true;
-    if (login.length < 3 || !/^[\p{L}\p{N}._-]+$/u.test(login)) { fail('Логин — от 3 символов: буквы, цифры, точка, дефис или _. '); return; }
-    if (password.length < 4) { fail('Пароль должен быть не короче 4 символов.'); return; }
+    if (!login || !/^[\p{L}\p{N}._-]+$/u.test(login)) { fail('Логин: буквы, цифры, точка, дефис или _.'); return; }
+    if (!password) { fail('Введите пароль.'); return; }
 
     const submitBtns = [$('auth-submit'), $('auth-register')];
     submitBtns.forEach((b) => { b.disabled = true; });
@@ -2908,7 +2904,10 @@
         if (localUser) userData = stripSensitiveUser(localUser);
       }
     } else {
-      userData = { ...currentUser };
+      const cachedOwn = { ...(storage.get(KEYS.localUsers, {})[currentUser.login] || {}), ...(publicProfiles[currentUser.login] || {}) };
+      userData = { ...cachedOwn, ...currentUser };
+      if (!userData.bio && cachedOwn.bio) userData.bio = cachedOwn.bio;
+      if (!userData.display_name && (cachedOwn.display_name || cachedOwn.displayName)) userData.display_name = cachedOwn.display_name || cachedOwn.displayName;
       if (isRemoteUser() && remoteOnline) {
         try {
           const rows = await api(`users?id=eq.${encodeURIComponent(currentUser.id)}&limit=1`);
@@ -2990,7 +2989,7 @@
 
     if (!isOther) {
       $('profile-bio').value = userData.bio || career.bio || '';
-      $('profile-counter').textContent = `${$('profile-bio').value.length}/200`;
+      $('profile-counter').textContent = formatNumber($('profile-bio').value.length);
       $('profile-display-name').value = mergedCareer.displayName || '';
       $('profile-specialization').value = mergedCareer.specialization || '';
       $('profile-grade').value = mergedCareer.grade || '';
@@ -3104,9 +3103,9 @@
     const prevCareer = loadCareerProfile();
     const career = {
       ...prevCareer,
-      displayName: $('profile-display-name').value.trim().slice(0, 40),
-      specialization: $('profile-specialization').value.trim().slice(0, 100),
-      grade: $('profile-grade').value.trim().slice(0, 40),
+      displayName: $('profile-display-name').value.trim(),
+      specialization: $('profile-specialization').value.trim(),
+      grade: $('profile-grade').value.trim(),
       github: $('profile-github').value.trim(),
       telegram: $('profile-telegram').value.trim(),
       linkedin: $('profile-linkedin').value.trim(),
@@ -3131,7 +3130,7 @@
     career.telegram = telegramHandle(career.telegram) || career.telegram.replace(/^@/, '');
     storage.set(careerKey(), career);
 
-    const bio = $('profile-bio').value.trim().slice(0, 200);
+    const bio = $('profile-bio').value.trim();
     const remotePatch = {
       bio,
       display_name: career.displayName || null,
@@ -3154,6 +3153,14 @@
         synced = true;
       } catch { /* статус ниже */ }
     }
+    currentUser = {
+      ...currentUser,
+      bio,
+      display_name: career.displayName || null,
+      avatar_url: career.avatarUrl || null,
+      avatar_emoji: career.avatarUrl ? null : (career.avatarEmoji || null),
+    };
+    storage.set(KEYS.user, currentUser);
     publicProfiles[currentUser.login] = {
       ...(publicProfiles[currentUser.login] || {}),
       login: currentUser.login,
@@ -4266,7 +4273,7 @@
       if (!sendWithEnter) return;
       e.preventDefault();
       const form = e.target.closest('[data-comment-form]');
-      if (form && e.target.value.trim().length >= 2 && form.dataset.sending !== '1') {
+      if (form && e.target.value.trim().length >= 1 && form.dataset.sending !== '1') {
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       }
     });
@@ -4507,7 +4514,7 @@
     $('profile-copy-login').addEventListener('click', copyLoginAction);
     $('profile-copy-link').addEventListener('click', copyProfileLinkAction);
     $('profile-save').addEventListener('click', saveProfile);
-    $('profile-bio').addEventListener('input', (e) => { $('profile-counter').textContent = `${e.target.value.length}/200`; });
+    $('profile-bio').addEventListener('input', (e) => { $('profile-counter').textContent = formatNumber(e.target.value.length); });
     $('friend-send-btn').addEventListener('click', async () => {
       const input = $('friend-login-input');
       const ok = await sendFriendRequest(input.value);

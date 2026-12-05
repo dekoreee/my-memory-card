@@ -47,6 +47,37 @@ alter table public.failures
     'production', 'startup', 'career', 'techdebt', 'rejections', 'other'
   ));
 
+-- 1в. Снимаем возможные varchar(n) и CHECK на длину текста из старой схемы (v1.3.2)
+do $$
+declare
+  col record;
+  con record;
+  tbl text;
+begin
+  for col in
+    select table_name, column_name
+      from information_schema.columns
+     where table_schema = 'public'
+       and table_name in ('failures', 'comments', 'users')
+       and data_type in ('character varying', 'character')
+  loop
+    execute format('alter table public.%I alter column %I type text', col.table_name, col.column_name);
+  end loop;
+  foreach tbl in array array['failures', 'comments', 'users']
+  loop
+    for con in
+      select conname, pg_get_constraintdef(oid) as def
+        from pg_constraint
+       where conrelid = format('public.%I', tbl)::regclass
+         and contype = 'c'
+    loop
+      if con.def ~* '(char_length|character_length|\blength\s*\()' then
+        execute format('alter table public.%I drop constraint %I', tbl, con.conname);
+      end if;
+    end loop;
+  end loop;
+end $$;
+
 -- 2. Карьерный профиль автора и запрос верификации (перенесён из формы истории)
 alter table public.users
   add column if not exists display_name text,
@@ -104,7 +135,7 @@ create table if not exists public.reports (
 alter table public.reports enable row level security;
 drop policy if exists "reports_insert_anon" on public.reports;
 create policy "reports_insert_anon" on public.reports
-  for insert to anon, authenticated with check (char_length(reason) <= 80 and char_length(coalesce(details, '')) <= 500);
+  for insert to anon, authenticated with check (char_length(reason) > 0);
 
 -- 6. Безопасные обращения «Предложить работу» (публичного SELECT нет)
 create table if not exists public.job_offers (
@@ -122,7 +153,7 @@ alter table public.job_offers enable row level security;
 drop policy if exists "job_offers_insert_anon" on public.job_offers;
 create policy "job_offers_insert_anon" on public.job_offers
   for insert to anon, authenticated with check (
-    char_length(company) <= 120 and char_length(contact) <= 120 and char_length(message) <= 800
+    char_length(company) > 0 and char_length(contact) > 0 and char_length(message) > 0
   );
 
 -- 7. Атомарный инкремент просмотров (используется как основной путь; PATCH остаётся fallback)

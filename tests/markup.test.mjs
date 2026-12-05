@@ -80,14 +80,19 @@ test('клиентский код не обращается к localhost/127.0.0
   assert.ok(!/сколько это стоило/i.test(js), 'в мета-описании по умолчанию нет цены провала');
 });
 
-test('версии кэша статики синхронны в index.html и rules.html (v1.3.1)', async () => {
+test('версии кэша синхронны (v1.3.2) и нигде нет лимитов символов', async () => {
   const index = await readFile(path.join(ROOT, 'index.html'), 'utf8');
   const rules = await readFile(path.join(ROOT, 'rules.html'), 'utf8');
-  assert.match(index, /style\.css\?v=1\.3\.1/);
-  assert.match(index, /script\.js\?v=1\.3\.1/);
-  assert.match(rules, /style\.css\?v=1\.3\.1/);
-  assert.ok(!/id="failure-(title|context|decision|outcome|lesson)"[^>]*minlength=/.test(index), 'у полей истории нет атрибута minlength');
-  assert.ok(!/минимум \d+ символов/i.test(index), 'в интерфейсе нет требований минимальной длины истории');
+  const js = await readFile(path.join(ROOT, 'script.js'), 'utf8');
+  const sql = await readFile(path.join(ROOT, 'supabase/migrations/20261205_ux_upgrade.sql'), 'utf8');
+  assert.match(index, /style\.css\?v=1\.3\.2/);
+  assert.match(index, /script\.js\?v=1\.3\.2/);
+  assert.match(rules, /style\.css\?v=1\.3\.2/);
+  for (const [name, src] of [['index.html', index], ['rules.html', rules], ['script.js', js]]) {
+    assert.ok(!/\b(?:maxlength|minlength)\s*=|\bmaxLength\b|\bminLength\b/i.test(src), `в ${name} нет лимитов длины полей`);
+  }
+  assert.ok(!/минимум \d+ символов|не короче \d+|от \d+ символов/i.test(index + js), 'нет требований минимальной длины в текстах');
+  assert.ok(!/char_length\([^)]*\)\s*<=/i.test(sql), 'в RLS-политиках нет верхних лимитов char_length');
   for (const id of ['bottom-nav', 'mobile-fab', 'bottom-saved-count', 'bottom-nav-avatar', 'sidebar-saved-count', 'modal-back-btn', 'fail-page-share', 'section-friends', 'sidebar-friends-badge', 'friends-feed', 'friends-login-input', 'lightbox-open-story']) {
     assert.ok(index.includes(`id="${id}"`), `в index.html есть #${id}`);
   }

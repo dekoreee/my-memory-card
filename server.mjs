@@ -32,8 +32,8 @@ const PUBLIC_FILES = new Set([
 
 // Файлы, доступные для скачивания через /download/<имя> (только явный белый список)
 const DOWNLOADABLE_FILES = new Set([
-  'krashtest-4-files-v1.3.1.zip',
-  'krashtest-v1.3.1.zip',
+  'krashtest-4-files-v1.3.2.zip',
+  'krashtest-v1.3.2.zip',
   'index.html',
   'style.css',
   'script.js',
@@ -42,7 +42,7 @@ const DOWNLOADABLE_FILES = new Set([
 
 const DOWNLOAD_PAGE = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Скачать КРАШТЕСТ · v1.3.1</title>
+<title>Скачать КРАШТЕСТ · v1.3.2</title>
 <style>
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0f;color:#f2f2f7;font:16px/1.5 system-ui,sans-serif;padding:24px}
   main{width:100%;max-width:460px;background:#14141d;border:1px solid #262636;border-radius:16px;padding:28px}
@@ -53,16 +53,16 @@ const DOWNLOAD_PAGE = `<!doctype html>
   a.primary{background:#ff4757;border-color:#ff4757;color:#fff}
   a.back{display:inline-block;margin-top:18px;color:#a5a5b8;font-size:.9rem}
 </style></head><body><main>
-  <h1>Скачать сайт · v1.3.1</h1>
+  <h1>Скачать сайт · v1.3.2</h1>
   <p>Нажмите на кнопку — браузер сразу сохранит файл в «Загрузки».</p>
-  <a class="btn primary" href="/download/krashtest-4-files-v1.3.1.zip" download>⬇ Скачать 4 файла одним ZIP (95 КБ)</a>
+  <a class="btn primary" href="/download/krashtest-4-files-v1.3.2.zip" download>⬇ Скачать 4 файла одним ZIP (95 КБ)</a>
   <h2>Или каждый файл по отдельности</h2>
   <a class="btn" href="/download/index.html" download>index.html</a>
   <a class="btn" href="/download/style.css" download>style.css</a>
   <a class="btn" href="/download/script.js" download>script.js</a>
   <a class="btn" href="/download/rules.html" download>rules.html</a>
   <h2>Весь проект (сервер, тесты, миграция Supabase)</h2>
-  <a class="btn" href="/download/krashtest-v1.3.1.zip" download>⬇ krashtest-v1.3.1.zip (140 КБ)</a>
+  <a class="btn" href="/download/krashtest-v1.3.2.zip" download>⬇ krashtest-v1.3.2.zip (144 КБ)</a>
   <a class="back" href="/">← Вернуться в Музей провалов</a>
 </main></body></html>`;
 
