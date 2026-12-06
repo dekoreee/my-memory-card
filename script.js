@@ -3631,8 +3631,7 @@
 
     if (!incoming.length) {
       list.innerHTML = `<div class="friends-empty">
-        <span>Новых заявок нет. Отправьте другу ссылку на свой профиль — после добавления его заявка появится здесь.</span>
-        <button type="button" class="btn btn-outline btn-sm" data-action="copy-profile-link">↗ Скопировать ссылку на профиль</button>
+        <span>Новых заявок нет. Когда кто-то отправит вам заявку в друзья, она появится здесь.</span>
       </div>`;
     } else {
       list.innerHTML = incoming.map(incomingRequestItemHtml).join('');

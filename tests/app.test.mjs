@@ -1192,6 +1192,7 @@ test('вкладка «Друзья» под профилем: заявки, б�
   assert.equal(document.querySelector('.sidebar-link[data-section="friends"]').classList.contains('active'), true, 'в левом меню активна «Друзья»');
   assert.equal(document.querySelectorAll('.sidebar-link[data-section]').length, sidebarLinksCount, 'новых пунктов в меню нет');
   assert.match(document.getElementById('friends-incoming-list').textContent, /Новых заявок нет/);
+  assert.equal(document.querySelector('#friends-incoming-list [data-action="copy-profile-link"]'), null, 'в пустых заявках нет кнопки «Скопировать ссылку на профиль»');
   document.querySelector('[data-action="back-to-friends"]').click();
   await tick();
   assert.equal(document.getElementById('friends-requests-view').hidden, true);
