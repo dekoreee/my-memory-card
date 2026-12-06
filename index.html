@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.3.8">
+  <link rel="stylesheet" href="style.css?v=1.3.9">
   <link rel="canonical" id="meta-canonical" href="/">
   <meta property="og:site_name" content="КРАШТЕСТ">
   <meta property="og:title" id="meta-og-title" content="КРАШТЕСТ — честная база опыта, ошибок и выводов">
@@ -428,7 +428,7 @@
 
     <!-- ДРУЗЬЯ -->
     <div id="section-friends" class="site-section" hidden>
-      <section class="friends-section" aria-labelledby="friends-title">
+      <section class="friends-section">
         <div class="container container-profile">
           <div id="friends-guest" class="empty-state empty-card" hidden>
             <p class="empty-icon" aria-hidden="true">👥</p>
@@ -438,48 +438,77 @@
           </div>
 
           <div id="friends-body" hidden>
-            <header class="friends-header">
-              <div>
-                <div class="eyebrow">Ваш круг</div>
-                <h1 id="friends-title" class="section-title">Друзья</h1>
-                <p class="section-subtitle">Ваши друзья и недавно добавленные фотографии из их историй</p>
-              </div>
-              <div class="friends-header-actions">
-                <button type="button" class="btn btn-outline btn-sm friend-requests-trigger" id="friends-requests-btn" data-action="open-friend-requests">
-                  <span>Входящие заявки</span>
-                  <span id="friends-requests-btn-count" class="nav-count nav-count-alert" hidden>0</span>
-                </button>
-              </div>
-            </header>
+            <div id="friends-main-view">
+              <header class="friends-header">
+                <div>
+                  <div class="eyebrow">Ваш круг</div>
+                  <h1 id="friends-title" class="section-title">Друзья</h1>
+                  <p class="section-subtitle">Ваши друзья и недавно добавленные фотографии из их историй</p>
+                </div>
+                <div class="friends-header-actions">
+                  <button type="button" class="btn btn-outline btn-sm friend-requests-trigger" id="friends-requests-btn" data-action="open-friend-requests">
+                    <span>Входящие заявки</span>
+                    <span id="friends-requests-btn-count" class="nav-count nav-count-alert" hidden>0</span>
+                  </button>
+                </div>
+              </header>
 
-            <section class="profile-panel friends-add-panel" id="friends-add-panel" aria-labelledby="friends-add-page-title">
-              <h2 id="friends-add-page-title" class="panel-title">Добавить друга</h2>
-              <label for="friends-login-input" class="form-label">Логин или ссылка на профиль друга</label>
-              <div class="inline-form friends-add-row">
-                <input type="text" id="friends-login-input" class="form-input" aria-describedby="friends-add-hint friends-send-status">
-                <button id="friends-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
-              </div>
-              <div class="friends-add-foot">
-                <p class="field-hint" id="friends-add-hint">Можно вставить ссылку целиком — логин определится автоматически.</p>
-                <button type="button" class="btn btn-ghost btn-sm" data-action="copy-profile-link">↗ Моя ссылка для друга</button>
-              </div>
-              <p id="friends-send-status" class="profile-status" role="status" aria-live="polite"></p>
-              <div id="friends-outgoing-list" class="friends-outgoing-list"></div>
-            </section>
+              <section class="profile-panel friends-add-panel" id="friends-add-panel" aria-labelledby="friends-add-page-title">
+                <h2 id="friends-add-page-title" class="panel-title">Добавить друга</h2>
+                <label for="friends-login-input" class="form-label">Логин или ссылка на профиль друга</label>
+                <div class="inline-form friends-add-row">
+                  <input type="text" id="friends-login-input" class="form-input" aria-describedby="friends-add-hint friends-send-status">
+                  <button id="friends-send-btn" type="button" class="btn btn-primary">Отправить заявку</button>
+                </div>
+                <div class="friends-add-foot">
+                  <p class="field-hint" id="friends-add-hint">Можно вставить ссылку целиком — логин определится автоматически.</p>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="copy-profile-link">↗ Моя ссылка для друга</button>
+                </div>
+                <p id="friends-send-status" class="profile-status" role="status" aria-live="polite"></p>
+                <div id="friends-outgoing-list" class="friends-outgoing-list"></div>
+              </section>
 
-            <section class="profile-panel" aria-labelledby="friends-list-title">
-              <div class="friends-section-head">
-                <h2 id="friends-list-title" class="panel-title">Ваши друзья <span id="friends-count" class="comments-count">0</span></h2>
-              </div>
-              <div id="friends-list" class="friends-list"></div>
-            </section>
+              <section class="profile-panel" aria-labelledby="friends-list-title">
+                <div class="friends-section-head">
+                  <h2 id="friends-list-title" class="panel-title">Ваши друзья <span id="friends-count" class="comments-count">0</span></h2>
+                </div>
+                <div id="friends-list" class="friends-list"></div>
+              </section>
 
-            <section class="profile-panel" aria-labelledby="friends-photos-title">
-              <div class="friends-section-head">
-                <h2 id="friends-photos-title" class="panel-title">Недавние фотографии друзей</h2>
-              </div>
-              <div id="friends-feed"></div>
-            </section>
+              <section class="profile-panel" aria-labelledby="friends-photos-title">
+                <div class="friends-section-head">
+                  <h2 id="friends-photos-title" class="panel-title">Недавние фотографии друзей</h2>
+                </div>
+                <div id="friends-feed"></div>
+              </section>
+            </div>
+
+            <div id="friends-requests-view" hidden>
+              <header class="friends-header">
+                <div>
+                  <div class="eyebrow">Ваш круг</div>
+                  <h1 id="friends-requests-title" class="section-title">Входящие заявки</h1>
+                  <p class="section-subtitle">Люди, которые хотят добавить вас в друзья</p>
+                </div>
+                <div class="friends-header-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-action="back-to-friends">‹ К друзьям</button>
+                </div>
+              </header>
+
+              <section class="profile-panel" aria-labelledby="friends-incoming-title">
+                <div class="friends-section-head">
+                  <h2 id="friends-incoming-title" class="panel-title">Заявки в друзья <span id="friends-incoming-count" class="comments-count" hidden>0</span></h2>
+                </div>
+                <div id="friends-incoming-list" class="friends-requests-rows"></div>
+              </section>
+
+              <section class="profile-panel" id="friends-outgoing-panel" aria-labelledby="friends-outgoing-title" hidden>
+                <div class="friends-section-head">
+                  <h2 id="friends-outgoing-title" class="panel-title">Отправленные заявки <span id="friends-outgoing-count" class="comments-count">0</span></h2>
+                </div>
+                <div id="friends-outgoing-page-list" class="friends-requests-rows"></div>
+              </section>
+            </div>
           </div>
         </div>
       </section>
@@ -902,26 +931,6 @@
     </div>
   </div>
 
-  <!-- ЗАЯВКИ В ДРУЗЬЯ -->
-  <div class="modal-overlay" id="friend-requests-overlay" role="dialog" aria-modal="true" aria-labelledby="friend-requests-modal-title" hidden>
-    <div class="modal modal-compact friend-requests-modal">
-      <div class="modal-sticky-head">
-        <div>
-          <h3 id="friend-requests-modal-title" class="modal-title">Заявки в друзья</h3>
-          <p class="modal-subtitle" id="friend-requests-modal-subtitle">Кто хочет добавить вас в друзья</p>
-        </div>
-        <button type="button" class="modal-close" id="friend-requests-close" aria-label="Закрыть">&times;</button>
-      </div>
-      <div class="friend-requests-modal-body">
-        <h4 class="friend-requests-group-title">Входящие <span id="friends-incoming-count" class="comments-count" hidden>0</span></h4>
-        <div id="friends-incoming-list"></div>
-        <div id="friends-modal-outgoing" hidden>
-          <h4 class="friend-requests-group-title friend-requests-group-gap">Ожидают ответа</h4>
-          <div id="friends-modal-outgoing-list" class="friends-outgoing-list"></div>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- АВАТАР ПРОФИЛЯ -->
   <div class="modal-overlay" id="avatar-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-dialog-title" hidden>
@@ -993,6 +1002,6 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="script.js?v=1.3.8"></script>
+  <script src="script.js?v=1.3.9"></script>
 </body>
 </html>

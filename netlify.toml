@@ -12,6 +12,11 @@
   status = 200
 
 [[redirects]]
+  from = "/friends/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/:section"
   to = "/index.html"
   status = 200

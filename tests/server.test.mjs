@@ -30,7 +30,7 @@ test('server.mjs отдаёт статику и index.html для /fail/:id и /
   assert.match(homeHtml, /script\.js\?v=\d/, 'у script.js должна быть версия против устаревшего кэша');
   assert.match(homeHtml, /style\.css\?v=\d/, 'у style.css должна быть версия против устаревшего кэша');
 
-  for (const route of ['/fail/local_demo_1', '/fail/123', '/u/kirill.demo', '/gallery', '/friends']) {
+  for (const route of ['/fail/local_demo_1', '/fail/123', '/u/kirill.demo', '/gallery', '/friends', '/friends/requests']) {
     const res = await fetch(base + route);
     assert.equal(res.status, 200, route);
     assert.equal(await res.text(), homeHtml, `${route} должен возвращать index.html`);

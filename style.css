@@ -1556,7 +1556,7 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
   .lightbox-figure img { max-height: 74dvh; }
 }
 
-/* v1.3.8 · Кнопка и модальное окно входящих заявок */
+/* v1.3.9 · Кнопка и страница входящих заявок внутри раздела «Друзья» */
 .friend-requests-trigger { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; }
 .friend-requests-trigger.has-requests {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
@@ -1564,13 +1564,15 @@ body[data-view="saved"] #section-failures .page-header > [data-open-submit] { di
   background: var(--accent-soft);
 }
 .friend-requests-trigger .nav-count { height: 19px; min-width: 19px; padding: 0 5px; font-size: 0.7rem; }
-.friend-requests-modal { max-width: 520px; }
-.friend-requests-modal-body { display: grid; gap: 6px; }
-.friend-requests-group-title {
-  margin: 0 0 6px; font-size: 0.8rem; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim);
-  display: flex; align-items: center; gap: 6px;
+#friends-requests-title:focus { outline: none; }
+.request-person-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.request-person-name { font-weight: 600; overflow-wrap: anywhere; }
+.request-person-login { font-size: 0.8rem; font-weight: 400; color: var(--text-dim); overflow-wrap: anywhere; }
+.request-row-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.request-pending-label { font-size: 0.82rem; color: var(--text-dim); margin-right: 2px; }
+@media (max-width: 520px) {
+  .friends-requests-rows .incoming-request { align-items: flex-start; }
+  .friends-requests-rows .incoming-request-person { flex: 1 1 100%; margin-right: 0; }
+  .friends-requests-rows .request-row-actions { width: 100%; padding-left: 44px; }
+  .friends-requests-rows .request-row-actions .btn { flex: 1 1 auto; justify-content: center; }
 }
-.friend-requests-group-gap { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
-.friend-requests-empty { padding: 6px 0 4px; }
-.friend-requests-modal .incoming-request { padding: 10px 0; }

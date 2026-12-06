@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/fail/:id", "destination": "/index.html" },
     { "source": "/u/:login", "destination": "/index.html" },
-    { "source": "/(gallery|profile|updates|saved)", "destination": "/index.html" }
+    { "source": "/friends/:path*", "destination": "/index.html" },
+    { "source": "/(gallery|profile|updates|saved|friends)", "destination": "/index.html" }
   ]
 }

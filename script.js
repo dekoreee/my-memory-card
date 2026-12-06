@@ -302,6 +302,7 @@
 
   let currentSection = 'home';
   let currentView = 'all';
+  let friendsSubView = 'main';
   let currentFilter = 'all';
   let activeTag = '';
   let searchQuery = '';
@@ -2838,7 +2839,7 @@
     friendRemoteCache = [];
     storage.remove(KEYS.user);
     closeDialog('avatar-overlay', { restoreFocus: false });
-    closeDialog('friend-requests-overlay', { restoreFocus: false });
+    friendsSubView = 'main';
     updateAuthUI();
     closeSidebar();
     renderCards();
@@ -3548,11 +3549,34 @@
     return { ...p, login, name };
   }
 
+  function requestPersonHtml(login) {
+    const person = friendPerson(login);
+    return `<button type="button" class="incoming-request-person" data-action="open-profile" data-login="${escapeHtml(login)}">
+      ${avatarHtml(person, 'mini-avatar')}
+      <span class="request-person-text">
+        <span class="request-person-name">${escapeHtml(person.name)}</span>
+        ${person.name !== login ? `<span class="request-person-login">@${escapeHtml(login)}</span>` : ''}
+      </span>
+    </button>`;
+  }
+
   function incomingRequestItemHtml(r) {
     return `<div class="incoming-request">
-      <button type="button" class="incoming-request-person" data-action="open-profile" data-login="${escapeHtml(r.user_login)}">${avatarHtml(friendPerson(r.user_login), 'mini-avatar')}<span>${escapeHtml(friendPerson(r.user_login).name)}</span></button>
-      <button type="button" class="btn btn-primary btn-sm" data-action="accept-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Принять</button>
-      <button type="button" class="btn btn-outline btn-sm" data-action="decline-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Отклонить</button>
+      ${requestPersonHtml(r.user_login)}
+      <div class="request-row-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-action="accept-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Принять</button>
+        <button type="button" class="btn btn-outline btn-sm" data-action="decline-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.user_login)}">Отклонить</button>
+      </div>
+    </div>`;
+  }
+
+  function outgoingRequestItemHtml(r) {
+    return `<div class="incoming-request">
+      ${requestPersonHtml(r.friend_login)}
+      <div class="request-row-actions">
+        <span class="request-pending-label">Ожидает ответа</span>
+        <button type="button" class="btn btn-outline btn-sm" data-action="withdraw-friend" data-request-id="${escapeHtml(r.id)}" data-login="${escapeHtml(r.friend_login)}">Отменить</button>
+      </div>
     </div>`;
   }
 
@@ -3597,49 +3621,42 @@
     return { friends, incoming, outgoing, photoTiles };
   }
 
-  function renderFriendRequestsModal(incoming = null, outgoing = null) {
+  function renderFriendRequestsView(incoming = [], outgoing = []) {
     const list = $('friends-incoming-list');
     if (!list) return;
-    const rel = getFriendRelations();
-    const inc = incoming || rel.incoming;
-    const out = outgoing || rel.outgoing;
 
     const countEl = $('friends-incoming-count');
-    countEl.textContent = inc.length;
-    countEl.hidden = inc.length === 0;
+    countEl.textContent = incoming.length;
+    countEl.hidden = incoming.length === 0;
 
-    if (!inc.length) {
-      list.innerHTML = `<div class="friends-empty friend-requests-empty">
-        <span>Новых заявок нет. Отправьте другу ссылку на свой профиль — он добавит вас в один клик.</span>
+    if (!incoming.length) {
+      list.innerHTML = `<div class="friends-empty">
+        <span>Новых заявок нет. Отправьте другу ссылку на свой профиль — после добавления его заявка появится здесь.</span>
         <button type="button" class="btn btn-outline btn-sm" data-action="copy-profile-link">↗ Скопировать ссылку на профиль</button>
       </div>`;
     } else {
-      list.innerHTML = inc.map(incomingRequestItemHtml).join('');
+      list.innerHTML = incoming.map(incomingRequestItemHtml).join('');
     }
 
-    $('friends-modal-outgoing').hidden = out.length === 0;
-    $('friends-modal-outgoing-list').innerHTML = out.map((r) => `<button type="button" class="friend-pending-chip" data-action="open-profile" data-login="${escapeHtml(r.friend_login)}">⏳ ${escapeHtml(friendPerson(r.friend_login).name)}</button>`).join('');
-
-    const overlay = $('friend-requests-overlay');
-    if (!overlay.hidden && !overlay.contains(document.activeElement)) {
-      const firstBtn = list.querySelector('[data-action="accept-friend"]') || $('friend-requests-close');
-      firstBtn?.focus({ preventScroll: true });
-    }
+    $('friends-outgoing-panel').hidden = outgoing.length === 0;
+    $('friends-outgoing-count').textContent = outgoing.length;
+    $('friends-outgoing-page-list').innerHTML = outgoing.map(outgoingRequestItemHtml).join('');
   }
 
-  async function openFriendRequestsModal(trigger = null) {
-    if (!currentUser) { openAuth(trigger); return; }
+  function switchFriendsSubView(subView, { push = true } = {}) {
+    const next = subView === 'requests' ? 'requests' : 'main';
+    if (next === 'requests' && !currentUser) { openAuth(); return; }
     haptic(5);
-    renderFriendRequestsModal();
-    openDialog('friend-requests-overlay', trigger);
-    if (remoteOnline) {
-      await refreshFriendCache();
-      if (disposed || $('friend-requests-overlay').hidden) return;
-      const { incoming, outgoing } = getFriendRelations();
-      await ensureProfilesForLogins([...incoming.map((r) => r.user_login), ...outgoing.map((r) => r.friend_login)]);
-      if (disposed || $('friend-requests-overlay').hidden) return;
-      renderFriendRequestsModal(incoming, outgoing);
-      syncFriendsBadge();
+    for (const d of [...dialogStack].reverse()) closeDialog(d.id, { restoreFocus: false });
+    friendsSubView = next;
+    if (currentSection !== 'friends') showSection('friends');
+    else renderFriendsPage();
+    if (push) pushUrl(next === 'requests' ? 'friends/requests' : 'friends');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const focusTarget = $(next === 'requests' ? 'friends-requests-title' : 'friends-requests-btn');
+    if (focusTarget) {
+      if (next === 'requests') focusTarget.setAttribute('tabindex', '-1');
+      focusTarget.focus({ preventScroll: true });
     }
   }
 
@@ -3656,16 +3673,23 @@
     guest.hidden = true;
     body.hidden = false;
 
+    const isRequests = friendsSubView === 'requests';
+    $('friends-main-view').hidden = isRequests;
+    $('friends-requests-view').hidden = !isRequests;
+    if (currentSection === 'friends') {
+      document.title = isRequests ? 'Входящие заявки — КРАШТЕСТ' : 'Друзья — КРАШТЕСТ';
+    }
+
     const { friends, incoming, outgoing, photoTiles } = getFriendFeedData();
     syncFriendsBadge();
 
-    renderFriendRequestsModal(incoming, outgoing);
+    renderFriendRequestsView(incoming, outgoing);
+    $('friends-count').textContent = friends.length;
+    if (isRequests) return;
 
     $('friends-outgoing-list').innerHTML = outgoing.length
       ? `<span class="friends-outgoing-label">Ожидают ответа:</span>${outgoing.map((r) => `<button type="button" class="friend-pending-chip" data-action="open-profile" data-login="${escapeHtml(r.friend_login)}">⏳ ${escapeHtml(friendPerson(r.friend_login).name)}</button>`).join('')}`
       : '';
-
-    $('friends-count').textContent = friends.length;
     if (!friends.length) {
       $('friends-list').innerHTML = `<div class="friends-empty">
         <span>Пока список пуст. Вставьте логин друга выше или отправьте ему ссылку на свой профиль — после взаимного добавления здесь появятся его фото и разборы.</span>
@@ -3746,6 +3770,21 @@
     showToast(accept ? 'Заявка принята — теперь вы друзья!' : 'Заявка отклонена');
     if (accept) haptic(8);
     syncFriendsBadge();
+    if (currentSection === 'profile') loadProfile(activeProfileLogin);
+    if (currentSection === 'friends') loadFriendsPage();
+    refreshOpenDetail();
+  }
+
+  async function withdrawFriendRequest(requestId, otherLogin) {
+    const id = String(requestId);
+    if (remoteOnline && isRemoteId(id)) {
+      try { await api(`friends?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch { /* синхронизируем ниже */ }
+    }
+    friendRemoteCache = friendRemoteCache.filter((r) => String(r.id) !== id);
+    const me = currentUser?.login;
+    const localList = storage.get(KEYS.localFriends, []) || [];
+    storage.set(KEYS.localFriends, localList.filter((r) => String(r.id) !== id && !(r.user_login === me && r.friend_login === otherLogin)));
+    showToast('Заявка отменена');
     if (currentSection === 'profile') loadProfile(activeProfileLogin);
     if (currentSection === 'friends') loadFriendsPage();
     refreshOpenDetail();
@@ -3866,15 +3905,20 @@
     syncBottomNav();
   }
 
-  function switchSection(section, { push = true, view = null } = {}) {
+  function switchSection(section, { push = true, view = null, friendsView = null } = {}) {
     for (const d of [...dialogStack].reverse()) closeDialog(d.id, { restoreFocus: false });
     const requested = section;
     if (section === 'saved') { view = 'saved'; section = 'failures'; }
     if (!view && section === 'failures' && currentSection !== 'failures') view = 'all';
     if (view) { currentView = view; visibleCount = PAGE_SIZE; syncViewTabs(); }
     if (section === 'profile') { openProfile(null, { push }); return; }
+    if (section === 'friends') {
+      if (friendsView) friendsSubView = friendsView === 'requests' ? 'requests' : 'main';
+      else if (push || currentSection !== 'friends') friendsSubView = 'main';
+    }
     const pathBySection = { home: '', failures: 'gallery', updates: 'updates', friends: 'friends' };
-    const urlKey = requested === 'saved' ? 'saved' : (pathBySection[section] ?? section);
+    let urlKey = requested === 'saved' ? 'saved' : (pathBySection[section] ?? section);
+    if (section === 'friends' && friendsSubView === 'requests') urlKey = 'friends/requests';
     showSection(section);
     if (push) pushUrl(urlKey);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3906,7 +3950,8 @@
     if (path === 'updates' || hash === 'updates') { switchSection('updates', { push: false }); return; }
     if (path === 'gallery' || hash === 'gallery') { switchSection('failures', { push: false }); return; }
     if (path === 'saved' || hash === 'saved') { switchSection('saved', { push: false }); return; }
-    if (path === 'friends' || hash === 'friends') { switchSection('friends', { push: false }); return; }
+    if (path === 'friends/requests' || hash === 'friends/requests') { switchSection('friends', { push: false, friendsView: 'requests' }); return; }
+    if (path === 'friends' || hash === 'friends') { switchSection('friends', { push: false, friendsView: 'main' }); return; }
     if (hash === 'submit') {
       switchSection('home', { push: false });
       openSubmitDialog();
@@ -4140,7 +4185,8 @@
       if (action === 'filter-tag') { setFilterTag(actionEl.dataset.tag); return; }
       if (action === 'open-profile') { openProfile(actionEl.dataset.login); return; }
       if (action === 'open-friends') { switchSection('friends'); return; }
-      if (action === 'open-friend-requests') { openFriendRequestsModal(actionEl); return; }
+      if (action === 'open-friend-requests') { switchFriendsSubView('requests'); return; }
+      if (action === 'back-to-friends') { switchFriendsSubView('main'); return; }
       if (action === 'edit-avatar') { if (!actionEl.disabled) openAvatarDialog(actionEl); return; }
       if (action === 'photo') { e.stopPropagation(); openLightbox(id, Number(actionEl.dataset.index)); return; }
       if (action === 'remove-photo') {
@@ -4183,6 +4229,7 @@
       if (action === 'add-friend') { sendFriendRequest(actionEl.dataset.login); return; }
       if (action === 'accept-friend') { respondFriendRequest(actionEl.dataset.requestId, true, actionEl.dataset.login); return; }
       if (action === 'decline-friend') { respondFriendRequest(actionEl.dataset.requestId, false, actionEl.dataset.login); return; }
+      if (action === 'withdraw-friend') { withdrawFriendRequest(actionEl.dataset.requestId, actionEl.dataset.login); return; }
       if (action === 'offer-job') { openJobOffer(actionEl.dataset.login, actionEl.dataset.failureId, actionEl); return; }
       if (action === 'copy-profile-link') { copyProfileLinkAction(); return; }
       if (action === 'open-auth') { openAuth(actionEl); return; }
@@ -4477,7 +4524,6 @@
     $('auth-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
     $('profile-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
     $('friends-login-btn').addEventListener('click', (e) => openAuth(e.currentTarget));
-    $('friend-requests-close').addEventListener('click', () => closeDialog('friend-requests-overlay'));
     $('lightbox-open-story').addEventListener('click', () => {
       const failureId = lightboxState.failureId;
       if (!failureId) return;

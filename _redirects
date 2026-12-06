@@ -4,3 +4,5 @@
 /profile   /index.html   200
 /updates   /index.html   200
 /saved     /index.html   200
+/friends   /index.html   200
+/friends/* /index.html   200
